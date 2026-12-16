@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { MonthCalendar } from "@/components/month-calendar";
 import { PageFrame } from "@/components/page-frame";
+import { ScannedSheetButton } from "@/components/scanned-sheet-button";
 import { SignInSheet } from "@/components/sign-in-sheet";
 import { Button } from "@/components/ui/button";
 import {
@@ -244,6 +245,11 @@ export default function HomePage() {
                         >
                           Sign this sheet
                         </Button>
+                        <ScannedSheetButton
+                          month={expanded}
+                          topicId={expandedTopicId}
+                          monthLabel={shop.formatMonthLabel(expanded)}
+                        />
                       </div>
                     </div>
                     {packetUrl(expandedTopic.pdf) ? (

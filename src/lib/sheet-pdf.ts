@@ -48,6 +48,7 @@ export function archivePdfNames(topic: Topic, month: string) {
   return {
     signIn: `${stem} sign-in.pdf`,
     talk: `${stem} talk.pdf`,
+    scanned: `${stem} scanned sign-in.pdf`,
   };
 }
 

@@ -92,6 +92,45 @@ export async function normalizeTopicUpload(file: File): Promise<File> {
   throw new Error("Drop a PDF or an image (PNG, JPG, WEBP).");
 }
 
+/** One scanned PDF, or one photo per page, turned into a single PDF. */
+export async function pagesToPdf(files: File[]): Promise<File> {
+  const list = files.filter((file) => file.size > 0);
+  if (!list.length) throw new Error("Choose a scanned sign-in sheet.");
+  if (list.length === 1) return normalizeTopicUpload(list[0]);
+  if (list.some((file) => isPdfFile(file))) {
+    throw new Error("Add one PDF, or a photo of each page.");
+  }
+  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  const pageW = 612;
+  const pageH = 792;
+  const margin = 36;
+  for (let i = 0; i < list.length; i += 1) {
+    const file = list[i];
+    if (!isImageFile(file)) {
+      throw new Error("Drop a PDF or an image (PNG, JPG, WEBP).");
+    }
+    if (i > 0) doc.addPage();
+    const dataUrl = await readDataUrl(file);
+    const img = await loadImage(dataUrl);
+    const maxW = pageW - margin * 2;
+    const maxH = pageH - margin * 2;
+    const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+    const w = Math.max(1, img.width * scale);
+    const h = Math.max(1, img.height * scale);
+    const format = /png/i.test(file.type || file.name) ? "PNG" : "JPEG";
+    doc.addImage(
+      dataUrl,
+      format,
+      (pageW - w) / 2,
+      (pageH - h) / 2,
+      w,
+      h,
+    );
+  }
+  const blob = doc.output("blob");
+  return new File([blob], "scanned-sign-in.pdf", { type: "application/pdf" });
+}
+
 export async function ingestPdf(file: File, existing: Topic[]): Promise<Topic> {
   const ready = await normalizeTopicUpload(file);
   if (ready.size > 25 * 1024 * 1024) {

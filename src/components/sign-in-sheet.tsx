@@ -63,6 +63,9 @@ import {
 } from "@/lib/sheet-pdf";
 import { normalizeSignature } from "@/lib/signature-image";
 import { packetUrl } from "@/lib/packet";
+import { scannedSheetFor } from "@/lib/scanned-sheets";
+import { readTopicFileBlob } from "@/lib/topic-files";
+import { ScannedSheetButton } from "@/components/scanned-sheet-button";
 import { getTopic } from "@/lib/topics";
 import { useShopStore } from "@/lib/use-shop-store";
 import { cn } from "@/lib/utils";
@@ -455,12 +458,19 @@ export function SignInSheet({
     }
   }
 
-  function keepLocalCopies(sheet: Blob, talk: Blob | null, names: {
-    signIn: string;
-    talk: string;
-  }) {
+  function keepLocalCopies(
+    sheet: Blob,
+    talk: Blob | null,
+    scan: Blob | null,
+    names: {
+      signIn: string;
+      talk: string;
+      scanned: string;
+    },
+  ) {
     downloadBlob(sheet, names.signIn);
     if (talk) downloadBlob(talk, names.talk);
+    if (scan) downloadBlob(scan, names.scanned);
   }
 
   async function saveSheetProgress() {
@@ -472,8 +482,11 @@ export function SignInSheet({
     const n = signedCount(saved);
     const monthKey = saved.month || shop.monthKey;
     const monthLabel = shop.formatMonthLabel(monthKey);
-    const names = archivePdfNames(topic, monthKey);
-    setSaveBusy(true);
+      const names = archivePdfNames(topic, monthKey);
+      const scan = scannedSheetFor(monthKey, topic.id);
+      const scanBlob = scan ? await readTopicFileBlob(scan.pdf) : null;
+      const paper = scanBlob ? " Scanned sign-in included." : "";
+      setSaveBusy(true);
     try {
       const rows = await Promise.all(
         saved.rows.map(async (row) => ({
@@ -503,17 +516,18 @@ export function SignInSheet({
       }
 
       if (!hasGoogleClientId()) {
-        keepLocalCopies(sheet, talk, names);
+        keepLocalCopies(sheet, talk, scanBlob, names);
         setListNote(
           n
-            ? `Saved ${topic.shortTitle} for ${monthLabel} — ${n} signed, ${crew.length} on employee list. PDFs downloaded.`
-            : `Saved the ${topic.shortTitle} sheet for ${monthLabel} — ${crew.length} on employee list. PDFs downloaded.`,
+            ? `Saved ${topic.shortTitle} for ${monthLabel} — ${n} signed, ${crew.length} on employee list. PDFs downloaded.${paper}`
+            : `Saved the ${topic.shortTitle} sheet for ${monthLabel} — ${crew.length} on employee list. PDFs downloaded.${paper}`,
         );
         return;
       }
 
       const files = [{ name: names.signIn, blob: sheet }];
       if (talk) files.push({ name: names.talk, blob: talk });
+      if (scanBlob) files.push({ name: names.scanned, blob: scanBlob });
 
       try {
         const uploaded = await uploadMeetingPdfs(files);
@@ -526,7 +540,7 @@ export function SignInSheet({
             : `Saved the ${topic.shortTitle} sheet for ${monthLabel} — ${crew.length} on employee list. ${dest}${uploaded.email ? ` (${uploaded.email})` : ""}.`,
         );
       } catch (err) {
-        keepLocalCopies(sheet, talk, names);
+        keepLocalCopies(sheet, talk, scanBlob, names);
         const msg =
           err instanceof Error ? err.message : "Google Drive upload failed.";
         setListNote(
@@ -752,6 +766,11 @@ export function SignInSheet({
           <Mail />
           Email PDF
         </Button>
+        <ScannedSheetButton
+          month={meeting.month || shop.monthKey}
+          topicId={meeting.topic}
+          monthLabel={shop.formatMonthLabel(meeting.month || shop.monthKey)}
+        />
       </PageChrome>
 
       <article className="osha-sheet rounded-2xl border bg-white p-4 print:rounded-none print:border-0 print:p-0 print:shadow-none">

@@ -83,6 +83,16 @@ function dataUrlToBlob(dataUrl: string) {
   return new Blob([decodeURIComponent(body)], { type: mime });
 }
 
+export async function readTopicFileBlob(ref: string): Promise<Blob | null> {
+  if (!ref) return null;
+  if (isIdbTopicFile(ref)) {
+    const record = await readIdbRecord(ref.slice(IDB_PREFIX.length));
+    return record?.blob || null;
+  }
+  if (isDataTopicFile(ref)) return dataUrlToBlob(ref);
+  return null;
+}
+
 /** Turn a stored topic PDF ref into an object URL safe for iframe/object. */
 export async function resolveTopicFileUrl(ref: string) {
   if (!ref) return "";

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,6 +9,7 @@ import {
   type MonthKey,
 } from "@/lib/shop-data";
 import { progressForMonth } from "@/lib/meeting-store";
+import { scannedSheetFor } from "@/lib/scanned-sheets";
 import { getTopic, type Topic, type TopicId } from "@/lib/topics";
 import { cn } from "@/lib/utils";
 
@@ -62,6 +63,13 @@ export function MonthCalendar({
   onSelect: (month: MonthKey, topicId: TopicId) => void;
   onDelete?: (month: MonthKey) => void;
 }) {
+  const [scanTick, setScanTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setScanTick((n) => n + 1);
+    window.addEventListener("dbs-scanned-sheets", bump);
+    return () => window.removeEventListener("dbs-scanned-sheets", bump);
+  }, []);
+
   return (
     <section className="glass-panel flex h-full min-h-0 flex-col rounded-2xl p-3 print:h-auto print:overflow-visible print:bg-white print:p-0 print:shadow-none">
       {title || lead ? (
@@ -135,6 +143,8 @@ export function MonthCalendar({
             const saved =
               ready && topicId ? progressForMonth(key, topicId) : null;
             const signed = saved?.signed ?? 0;
+            const paper =
+              scanTick >= 0 && topicId ? Boolean(scannedSheetFor(key, topicId)) : false;
             const kind = monthKind(key, now, signed);
             const active = selected === key;
             return (
@@ -159,9 +169,10 @@ export function MonthCalendar({
                   <div className="flex items-center justify-between gap-1.5">
                     <p className="text-sm font-semibold">
                       {formatMonthShort(key)}
-                      {preview && signed > 0 ? (
+                      {preview && (signed > 0 || paper) ? (
                         <span className="ml-1.5 text-[11px] font-medium text-emerald-800">
-                          {signed} signed
+                          {signed > 0 ? `${signed} signed` : ""}
+                          {paper ? `${signed > 0 ? " · " : ""}Paper` : ""}
                         </span>
                       ) : null}
                     </p>
@@ -187,11 +198,16 @@ export function MonthCalendar({
                   {preview ? null : (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {topic
-                        ? signed > 0
-                          ? `${signed} signed`
-                          : kind === "upcoming"
-                            ? "Not yet"
-                            : "No signatures"
+                        ? [
+                            signed > 0
+                              ? `${signed} signed`
+                              : kind === "upcoming"
+                                ? "Not yet"
+                                : "No signatures",
+                            paper ? "Paper sheet" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
                         : "No topic yet"}
                     </p>
                   )}
