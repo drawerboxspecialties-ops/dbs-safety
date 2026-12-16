@@ -115,8 +115,8 @@ export const EMPLOYEES: Employee[] = SEED.map((person) => ({
   department: person.department,
 }));
 
-/** Guest handwriting lines kept short so the sheet stays on 2 printed pages. */
-export const BLANK_ROWS = 4;
+/** The sign-in sheet is the payroll directory only. No extra blank lines. */
+export const BLANK_ROWS = 0;
 
 export function departmentOptions(employees: Employee[] = EMPLOYEES) {
   const extra = employees

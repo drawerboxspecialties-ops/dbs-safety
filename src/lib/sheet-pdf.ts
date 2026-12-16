@@ -159,7 +159,6 @@ export async function buildSignInPdf(opts: {
     const row = rowState(meeting, person);
     const name = attendanceName(person, row);
     const dept = attendanceDept(person, row) || person.dept;
-    // Keep empty guest rows so the printed sheet has space to handwrite.
     ensure(rowH);
     const rowTop = y - 10;
     const rowBottom = rowTop + rowH;
@@ -177,8 +176,6 @@ export async function buildSignInPdf(opts: {
     const deptMid = (dividers[2] + dividers[3]) / 2;
     doc.text(String(person.n), nMid, textY, { align: "center" });
     doc.text((name || "").slice(0, 42), cols.name, textY);
-    // Only print a department when the guest row has a name or typed dept
-    // (avoid filling blank handwriting rows with a session department filter).
     const printDept = person.extra
       ? row.dept || (name ? dept : "")
       : dept;
