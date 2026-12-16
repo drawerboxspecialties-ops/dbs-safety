@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   emptyShopStore,
   formatMonthLabel,
@@ -47,6 +47,8 @@ function newerStore(a: ShopStore, b: ShopStore) {
 
 export function useShopStore() {
   const [store, setStore] = useState<ShopStore>(emptyShopStore);
+  const storeRef = useRef(store);
+  storeRef.current = store;
   const [ready, setReady] = useState(false);
   const [backend, setBackend] = useState("local");
   const [note, setNote] = useState("");
@@ -101,11 +103,16 @@ export function useShopStore() {
         if (!res.ok) throw new Error("Could not save");
         const data = await res.json();
         const remote = mergeShopStore(data);
-        setStore(remote);
-        writeLocalShop(remote);
+        const prevTime = Date.parse(storeRef.current.updatedAt) || 0;
+        const remoteTime = Date.parse(remote.updatedAt) || 0;
+        if (remoteTime >= prevTime) {
+          storeRef.current = remote;
+          setStore(remote);
+          writeLocalShop(remote);
+        }
         setBackend(data.backend || "local");
         setNote("Saved.");
-        return remote;
+        return remoteTime >= prevTime ? remote : storeRef.current;
       } catch {
         setNote("Saved on this device.");
         return next;

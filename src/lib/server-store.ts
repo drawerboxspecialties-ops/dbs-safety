@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   emptyShopStore,
@@ -50,18 +50,35 @@ async function readFileStore(): Promise<ShopStore | null> {
   try {
     const raw = await readFile(localPath(), "utf8");
     return mergeShopStore(JSON.parse(raw));
-  } catch {
-    return null;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    // A missing file is a new shop. A half-written file must not become an
+    // empty store, or the next save would erase the month schedule.
+    if (code === "ENOENT") return null;
+    throw err;
   }
 }
 
 async function writeFileStore(store: ShopStore) {
   const file = localPath();
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, JSON.stringify(store, null, 2));
+  const tmp = `${file}.${process.pid}.tmp`;
+  await writeFile(tmp, JSON.stringify(store, null, 2));
+  await rename(tmp, file);
 }
 
-export async function readShopStore(): Promise<ShopStore> {
+let writeTail: Promise<void> = Promise.resolve();
+
+function exclusive<T>(job: () => Promise<T>): Promise<T> {
+  const run = writeTail.then(job, job);
+  writeTail = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+async function readShopStoreUnlocked(): Promise<ShopStore> {
   const fromBlob = await readBlob();
   if (fromBlob) return fromBlob;
   const fromFile = await readFileStore();
@@ -69,7 +86,7 @@ export async function readShopStore(): Promise<ShopStore> {
   return emptyShopStore();
 }
 
-export async function writeShopStore(store: ShopStore): Promise<ShopStore> {
+async function writeShopStoreUnlocked(store: ShopStore): Promise<ShopStore> {
   const next = {
     ...mergeShopStore(store),
     updatedAt: new Date().toISOString(),
@@ -81,6 +98,24 @@ export async function writeShopStore(store: ShopStore): Promise<ShopStore> {
     /* read-only deploy without blob still returns the payload */
   }
   return next;
+}
+
+export function readShopStore(): Promise<ShopStore> {
+  return exclusive(readShopStoreUnlocked);
+}
+
+export function writeShopStore(store: ShopStore): Promise<ShopStore> {
+  return exclusive(() => writeShopStoreUnlocked(store));
+}
+
+/** Read and write as one turn so overlapping saves cannot drop the schedule. */
+export function updateShopStore(
+  mutate: (current: ShopStore) => ShopStore,
+): Promise<ShopStore> {
+  return exclusive(async () => {
+    const current = await readShopStoreUnlocked();
+    return writeShopStoreUnlocked(mutate(current));
+  });
 }
 
 export function storeBackend() {

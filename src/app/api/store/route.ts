@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { readShopStore, storeBackend, writeShopStore } from "@/lib/server-store";
-import { mergeShopStore } from "@/lib/shop-data";
+import { readShopStore, storeBackend, updateShopStore } from "@/lib/server-store";
 import type { Employee } from "@/lib/employees";
 import type { Topic, TopicId } from "@/lib/topics";
 
@@ -20,14 +19,12 @@ export async function POST(request: Request) {
     topics?: Topic[];
     schedule?: Record<string, TopicId>;
   };
-  const current = await readShopStore();
-  const next = mergeShopStore({
+  const saved = await updateShopStore((current) => ({
     ...current,
     crew: body.crew ?? current.crew,
     topics: body.topics ?? current.topics,
     schedule: body.schedule ?? current.schedule,
-  });
-  const saved = await writeShopStore(next);
+  }));
   return NextResponse.json({
     ...saved,
     backend: storeBackend(),

@@ -122,6 +122,7 @@ export function SignInSheet({
   }, [sheetCrew, meeting.department]);
   const [signing, setSigning] = useState<SignTarget | null>(null);
   const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState("");
   const [newName, setNewName] = useState("");
   const [newDept, setNewDept] = useState<string>(departmentOptions()[0]);
   const [customDept, setCustomDept] = useState("");
@@ -194,54 +195,51 @@ export function SignInSheet({
     return newDept === OTHER ? customDept.trim() : newDept;
   }
 
+  function rosterNow() {
+    return meeting.roster.length > 0 ? meeting.roster : sheetCrew;
+  }
+
   function addEmployee() {
     const name = newName.trim();
     const dept = chosenDept();
     if (!name || !dept) {
-      setListNote("Enter an employee name and department before adding.");
+      setAddError("Enter an employee name and department before adding.");
       return;
     }
-    const result: { person?: Employee; roster?: Employee[] } = {};
+    const base = rosterNow();
+    if (
+      base.some(
+        (e) =>
+          e.name.toLowerCase() === name.toLowerCase() &&
+          e.department.toLowerCase() === dept.toLowerCase(),
+      )
+    ) {
+      setAddError(`${name} is already on this month’s list.`);
+      return;
+    }
+    const person: Employee = {
+      id: makeEmployeeId(name, dept, base),
+      name,
+      department: dept,
+    };
+    const roster = [...base, person];
     update(
-      (prev) => {
-        const base = prev.roster.length > 0 ? prev.roster : sheetCrew;
-        if (
-          base.some(
-            (e) =>
-              e.name.toLowerCase() === name.toLowerCase() &&
-              e.department.toLowerCase() === dept.toLowerCase(),
-          )
-        ) {
-          return {};
-        }
-        const person: Employee = {
-          id: makeEmployeeId(name, dept, base),
-          name,
-          department: dept,
-        };
-        const roster = [...base, person];
-        result.person = person;
-        result.roster = roster;
-        return {
-          roster,
-          department:
-            prev.department && prev.department !== person.department
-              ? person.department
-              : prev.department,
-        };
+      {
+        roster,
+        department:
+          meeting.department && meeting.department !== person.department
+            ? person.department
+            : meeting.department,
       },
       { immediate: true },
     );
-    if (!result.person || !result.roster) {
-      setListNote(`${name} is already on this month’s list.`);
-      return;
-    }
-    saveAsDefault(result.roster);
+    setAddError("");
+    saveAsDefault(roster);
     setNewName("");
     setCustomDept("");
     setAdding(false);
     setListNote(
-      `${result.person.name} added to this month and the default list for later months.`,
+      `${person.name} added to this month and the default list for later months.`,
     );
   }
 
@@ -253,57 +251,49 @@ export function SignInSheet({
       setListNote("Enter a name and department before adding to the list.");
       return;
     }
-    const result: { person?: Employee; roster?: Employee[] } = {};
-    update(
-      (prev) => {
-        const base = prev.roster.length > 0 ? prev.roster : sheetCrew;
-        if (
-          base.some(
-            (e) =>
-              e.name.toLowerCase() === name.toLowerCase() &&
-              e.department.toLowerCase() === dept.toLowerCase(),
-          )
-        ) {
-          return {};
-        }
-        const nextPerson: Employee = {
-          id: makeEmployeeId(name, dept, base),
-          name,
-          department: dept,
-        };
-        const roster = [...base, nextPerson];
-        result.person = nextPerson;
-        result.roster = roster;
-        const rows = prev.rows.filter(
-          (r) => r.id !== person.id && r.n !== String(person.n),
-        );
-        if (state.sig || name) {
-          rows.push({
-            id: nextPerson.id,
-            n: "",
-            name: nextPerson.name,
-            dept: nextPerson.department,
-            sig: state.sig,
-          });
-        }
-        return {
-          rows,
-          roster,
-          department:
-            prev.department && prev.department !== nextPerson.department
-              ? nextPerson.department
-              : prev.department,
-        };
-      },
-      { immediate: true },
-    );
-    if (!result.person || !result.roster) {
+    const base = rosterNow();
+    if (
+      base.some(
+        (e) =>
+          e.name.toLowerCase() === name.toLowerCase() &&
+          e.department.toLowerCase() === dept.toLowerCase(),
+      )
+    ) {
       setListNote(`${name} is already on this month’s list.`);
       return;
     }
-    saveAsDefault(result.roster);
+    const nextPerson: Employee = {
+      id: makeEmployeeId(name, dept, base),
+      name,
+      department: dept,
+    };
+    const roster = [...base, nextPerson];
+    const rows = meeting.rows.filter(
+      (r) => r.id !== person.id && r.n !== String(person.n),
+    );
+    if (state.sig || name) {
+      rows.push({
+        id: nextPerson.id,
+        n: "",
+        name: nextPerson.name,
+        dept: nextPerson.department,
+        sig: state.sig,
+      });
+    }
+    update(
+      {
+        rows,
+        roster,
+        department:
+          meeting.department && meeting.department !== nextPerson.department
+            ? nextPerson.department
+            : meeting.department,
+      },
+      { immediate: true },
+    );
+    saveAsDefault(roster);
     setListNote(
-      `${result.person.name} added to this month and the default list for later months.`,
+      `${nextPerson.name} added to this month and the default list for later months.`,
     );
   }
 
@@ -727,7 +717,11 @@ export function SignInSheet({
           >
             All
           </button>
-          {departments.map((dept) => (
+          {departments
+            .filter((dept) =>
+              sheetCrew.some((person) => person.department === dept),
+            )
+            .map((dept) => (
             <button
               key={dept}
               type="button"
@@ -956,7 +950,13 @@ export function SignInSheet({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={adding} onOpenChange={setAdding}>
+      <Dialog
+        open={adding}
+        onOpenChange={(open) => {
+          setAdding(open);
+          if (!open) setAddError("");
+        }}
+      >
         <DialogContent className="sm:max-w-md" showCloseButton>
           <DialogHeader>
             <DialogTitle>Add employee</DialogTitle>
@@ -970,11 +970,17 @@ export function SignInSheet({
               <Input
                 id="new-name"
                 value={newName}
-                onChange={(e) => setNewName(e.target.value)}
+                onChange={(e) => {
+                  setNewName(e.target.value);
+                  setAddError("");
+                }}
                 placeholder="LAST, FIRST"
                 className="h-11 text-base"
                 autoFocus
               />
+              {addError ? (
+                <p className="text-sm text-red-700">{addError}</p>
+              ) : null}
             </div>
             <div className="grid gap-1">
               <Label htmlFor="new-dept">Department</Label>

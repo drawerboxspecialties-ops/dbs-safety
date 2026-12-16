@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { loadCrew, persistDefaultCrew } from "@/lib/crew-store";
 import {
   CREW_DIRECTORY_VERSION,
@@ -252,17 +252,31 @@ function persistSheet(state: MeetingState) {
 }
 
 let persistTimer = 0;
+let pendingSheet: MeetingState | null = null;
+
+function flushPendingSheet() {
+  if (!pendingSheet) return;
+  const next = pendingSheet;
+  pendingSheet = null;
+  if (typeof window !== "undefined") window.clearTimeout(persistTimer);
+  persistSheet(next);
+}
 
 function persistSheetSoon(state: MeetingState) {
   if (typeof window === "undefined") {
     persistSheet(state);
     return;
   }
+  pendingSheet = state;
   window.clearTimeout(persistTimer);
-  persistTimer = window.setTimeout(() => persistSheet(state), 160);
+  persistTimer = window.setTimeout(() => {
+    pendingSheet = null;
+    persistSheet(state);
+  }, 160);
 }
 
 function persistSheetNow(state: MeetingState) {
+  pendingSheet = null;
   if (typeof window !== "undefined") window.clearTimeout(persistTimer);
   persistSheet(state);
 }
@@ -273,13 +287,19 @@ function openSheet(
   destMonth: string,
   sourceMonth: string,
 ): MeetingState {
+  // Another view can hold a stale copy of this sheet. Flush edits first,
+  // then leave the saved sheet in place so navigation does not wipe signatures.
+  flushPendingSheet();
   const sheets = loadSheets();
-  sheets[sheetId(sourceMonth, prev.topic)] = withRoster(
-    normalizeMeeting({
-      ...prev,
-      month: sourceMonth,
-    }),
-  );
+  const sourceId = sheetId(sourceMonth, prev.topic);
+  if (!sheets[sourceId]) {
+    sheets[sourceId] = withRoster(
+      normalizeMeeting({
+        ...prev,
+        month: sourceMonth,
+      }),
+    );
+  }
   const stored = sheets[sheetId(destMonth, topic)];
   const next: MeetingState = stored
     ? withRoster(
@@ -288,7 +308,6 @@ function openSheet(
           topic,
           month: destMonth,
           department: prev.department,
-          date: todayISO(),
         }),
       )
     : withRoster(
@@ -308,6 +327,8 @@ function openSheet(
 export function useMeeting(lock?: { topic?: TopicId; month?: string }) {
   const [meeting, setMeeting] = useState<MeetingState>(emptyMeeting);
   const [ready, setReady] = useState(false);
+  const meetingRef = useRef(meeting);
+  meetingRef.current = meeting;
 
   useEffect(() => {
     let local = loadMeeting();
@@ -357,6 +378,12 @@ export function useMeeting(lock?: { topic?: TopicId; month?: string }) {
         const destTopic = resolved.topic ?? prev.topic;
         const destMonth = resolved.month ?? prev.month ?? monthKeyNow();
         const sourceMonth = prev.month || monthKeyNow();
+        const navOnly = Object.keys(resolved).every(
+          (key) => key === "topic" || key === "month",
+        );
+        if (navOnly && destTopic === prev.topic && destMonth === sourceMonth) {
+          return prev;
+        }
         if (destTopic !== prev.topic || destMonth !== sourceMonth) {
           const switched = openSheet(prev, destTopic, destMonth, sourceMonth);
           const next = normalizeMeeting({
@@ -382,25 +409,24 @@ export function useMeeting(lock?: { topic?: TopicId; month?: string }) {
   );
 
   const saveProgress = useCallback((crew?: Employee[]) => {
-    let saved = emptyMeeting();
-    setMeeting((prev) => {
-      const roster =
-        crew && crew.length > 0
-          ? cloneEmployees(crew)
-          : prev.roster.length > 0
-            ? cloneEmployees(prev.roster)
-            : cloneEmployees(loadCrew());
-      saved = normalizeMeeting({
-        ...prev,
-        roster,
-        savedAt: new Date().toISOString(),
-        month: prev.month || monthKeyNow(),
-      });
-      persistSheetNow(saved);
-      // Always write the employee list as the default for later months.
-      persistDefaultCrew(saved.roster);
-      return saved;
+    const prev = meetingRef.current;
+    const roster =
+      crew && crew.length > 0
+        ? cloneEmployees(crew)
+        : prev.roster.length > 0
+          ? cloneEmployees(prev.roster)
+          : cloneEmployees(loadCrew());
+    const saved = normalizeMeeting({
+      ...prev,
+      roster,
+      savedAt: new Date().toISOString(),
+      month: prev.month || monthKeyNow(),
     });
+    meetingRef.current = saved;
+    setMeeting(saved);
+    persistSheetNow(saved);
+    // Always write the employee list as the default for later months.
+    persistDefaultCrew(saved.roster);
     return saved;
   }, []);
 

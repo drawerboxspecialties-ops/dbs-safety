@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readShopStore, writeShopStore } from "@/lib/server-store";
+import { updateShopStore } from "@/lib/server-store";
 import { monthKey } from "@/lib/shop-data";
 
 export const runtime = "nodejs";
@@ -16,14 +16,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const current = await readShopStore();
   const currentMonth = monthKey();
-  const saved = await writeShopStore({
+  const saved = await updateShopStore((current) => ({
     ...current,
     currentMonth,
     currentTopic: current.schedule[currentMonth] || current.currentTopic || "",
     lastCronAt: new Date().toISOString(),
-  });
+  }));
 
   return NextResponse.json({
     ok: true,

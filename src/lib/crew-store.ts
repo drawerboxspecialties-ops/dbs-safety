@@ -54,14 +54,38 @@ export function saveCrew(employees: Employee[]) {
   localStorage.setItem(KEY, JSON.stringify(employees));
 }
 
+let queuedCrew: Employee[] | null = null;
+let crewPost: Promise<void> | null = null;
+let crewPostScheduled = false;
+
+function flushCrewPost() {
+  if (crewPost || !queuedCrew) return;
+  const crew = queuedCrew;
+  queuedCrew = null;
+  crewPost = fetch("/api/store", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ crew }),
+  })
+    .then(() => undefined)
+    .catch(() => undefined)
+    .finally(() => {
+      crewPost = null;
+      if (queuedCrew) flushCrewPost();
+    });
+}
+
 export function persistDefaultCrew(employees: Employee[]) {
   saveCrew(employees);
   if (typeof window === "undefined") return;
-  fetch("/api/store", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ crew: employees }),
-  }).catch(() => undefined);
+  // Save progress updates the list twice in one click. Send the latest once.
+  queuedCrew = employees;
+  if (crewPostScheduled || crewPost) return;
+  crewPostScheduled = true;
+  queueMicrotask(() => {
+    crewPostScheduled = false;
+    flushCrewPost();
+  });
 }
 
 /** Merge remote into local by id; local edits win on conflict. */
