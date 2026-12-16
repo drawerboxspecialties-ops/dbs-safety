@@ -530,7 +530,7 @@ export function SignInSheet({
       if (scanBlob) files.push({ name: names.scanned, blob: scanBlob });
 
       try {
-        const uploaded = await uploadMeetingPdfs(files);
+        const uploaded = await uploadMeetingPdfs(files, monthKey);
         const dest = uploaded.replaced
           ? `Updated Google Drive → ${uploaded.folder}`
           : `Uploaded to Google Drive → ${uploaded.folder}`;

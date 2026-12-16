@@ -4,12 +4,13 @@ import {
   DRIVE_FORKLIFT_FOLDER,
   DRIVE_MEETINGS_FOLDER,
   hasGoogleClientId,
+  safetyMeetingsPath,
   uploadDrivePdfs,
 } from "@/lib/drive-archive";
 import { packetUrl } from "@/lib/packet";
 import { readTopicFileBlob } from "@/lib/topic-files";
 
-export { DRIVE_FORKLIFT_FOLDER, DRIVE_MEETINGS_FOLDER };
+export { DRIVE_FORKLIFT_FOLDER, DRIVE_MEETINGS_FOLDER, safetyMeetingsPath };
 
 export function driveSafeName(name: string) {
   return (

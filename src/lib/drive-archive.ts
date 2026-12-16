@@ -1,3 +1,5 @@
+import { formatMonthName } from "@/lib/shop-data";
+
 const TOKEN_KEY = "dbs-safety-google-token";
 const FOLDER_KEY = "dbs-safety-drive-folders";
 const FILE_IDS_KEY = "dbs-safety-drive-file-ids";
@@ -551,15 +553,31 @@ async function driveSession() {
   return { token, email };
 }
 
-export async function uploadMeetingPdfs(files: { name: string; blob: Blob }[]) {
-  const { token, email } = await driveSession();
-  const folderId = await meetingsFolderId(token);
-  const replaced = await storePdfs(token, folderId, files);
-  return {
-    email,
-    folder: `${DRIVE_ROOT_FOLDER} / ${DRIVE_MEETINGS_FOLDER}`,
-    replaced,
-  };
+/** DBS Safety / Safety Meetings / 2026 / December */
+export function safetyMeetingsPath(monthKey: string) {
+  const year = /^\d{4}/.test(monthKey)
+    ? monthKey.slice(0, 4)
+    : String(new Date().getFullYear());
+  const month = /^\d{4}-\d{2}$/.test(monthKey)
+    ? formatMonthName(monthKey)
+    : "Undated";
+  return [DRIVE_MEETINGS_FOLDER, year, month];
+}
+
+async function folderUnder(token: string, parentId: string, name: string) {
+  let id = await findFolder(token, name, parentId);
+  if (!id) id = await createFolder(token, name, parentId);
+  return id;
+}
+
+export async function uploadMeetingPdfs(
+  files: { name: string; blob: Blob }[],
+  month?: string,
+) {
+  return uploadDrivePdfs(
+    month ? safetyMeetingsPath(month) : [DRIVE_MEETINGS_FOLDER],
+    files,
+  );
 }
 
 /** Put PDFs in DBS Safety / folderPath, creating any missing folders. */
@@ -568,10 +586,15 @@ export async function uploadDrivePdfs(
   files: { name: string; blob: Blob }[],
 ) {
   const { token, email } = await driveSession();
-  const folderId =
-    folderPath.length === 1 && folderPath[0] === DRIVE_MEETINGS_FOLDER
+  let folderId =
+    folderPath[0] === DRIVE_MEETINGS_FOLDER
       ? await meetingsFolderId(token)
       : await nestedFolderId(token, folderPath);
+  if (folderPath[0] === DRIVE_MEETINGS_FOLDER) {
+    for (const name of folderPath.slice(1)) {
+      folderId = await folderUnder(token, folderId, name);
+    }
+  }
   const replaced = await storePdfs(token, folderId, files);
   return {
     email,

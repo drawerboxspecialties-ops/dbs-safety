@@ -5,12 +5,12 @@ Shop safety app for **Drawer Box Specialties** (drawer boxes, cabinets, and door
 There is no set meeting day. Catch a department when you have time.
 
 1. **Safety Topic** — months start empty. Tap a month to open the talks on the **right**. Choose an existing talk or drop one or more PDFs. A month can hold several talk files. **Add a file** puts another on the open month. **Remove this talk** takes that file off the month. Trash on a talk in **Choose a talk** removes it from the list permanently.
-2. **Sign this sheet** — opens the roster in the same window. **Find a name** narrows the on-screen list. **Next to sign** opens the next person in that view who has not signed. Print and the PDF still include everyone. **Upload scanned sheet** files a paper sign-in for that month and topic when the crew signed on paper. That scan, a dropped talk PDF, and every Forklift upload are sent to Google Drive as soon as they are saved. The first send in a browser session may open a Google sign-in. **Save progress** still sends the month’s sign-in and talk. **Save progress** keeps signatures on **that month only** and uploads this month’s sign-in PDF and talk PDF to Google Drive (`DBS Safety / Safety Meetings`, named `September 2026 PPE sign-in.pdf`). If Drive upload is unavailable, the PDFs download instead. Add or remove people and the new list is the default for later months; past months stay as they were. **Email PDF** attaches the sheet. **Packet** goes back to the talk.
+2. **Sign this sheet** — opens the roster in the same window. **Find a name** narrows the on-screen list. **Next to sign** opens the next person in that view who has not signed. Print and the PDF still include everyone. **Upload scanned sheet** files a paper sign-in for that month and topic when the crew signed on paper. That scan, a dropped talk PDF, and every Forklift upload are sent to Google Drive as soon as they are saved, under **DBS Safety / Safety Meetings / year / month** (Forklift files sit in a Forklift folder inside that month). The first send in a browser session may open a Google sign-in. **Save progress** still sends the month’s sign-in and talk to that same month folder. **Save progress** keeps signatures on **that month only** and uploads this month’s sign-in PDF and talk PDF to Google Drive (`DBS Safety / Safety Meetings / 2026 / September`, named `September 2026 PPE sign-in.pdf`). If Drive upload is unavailable, the PDFs download instead. Add or remove people and the new list is the default for later months; past months stay as they were. **Email PDF** attaches the sheet. **Packet** goes back to the talk.
 3. **Who’s left** — glows unsigned names on the same sign-in sheet. No extra page.
 
 Each topic has its own running sheet for the month. Signatures stay on that list until the next month starts a clean sheet.
 
-**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. **Sign-in sheet** opens an empty forklift roster: choose each employee and department from the lists, then sign. Saving that sheet sends it to **DBS Safety / Forklift / Sign-in sheets**. It does not change the monthly safety list.
+**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. **Sign-in sheet** opens an empty forklift roster: choose each employee and department from the lists, then sign. Saving that sheet sends it to **DBS Safety / Safety Meetings / year / month / Forklift / Sign-in sheets**. It does not change the monthly safety list.
 
 ## Keep records for compliance
 
@@ -21,8 +21,10 @@ After people sign, tap **Save progress**. The sheet is saved for that month, and
 ```
 DBS Safety/
   Safety Meetings/
-    September 2026 PPE sign-in.pdf
-    September 2026 PPE talk.pdf
+    2026/
+      September/
+        September 2026 PPE sign-in.pdf
+        September 2026 PPE talk.pdf
 ```
 
 Saving again **replaces** those two files for that month and topic. The first save in a browser session may open a Google sign-in popup for the shop Gmail; after that, saves are automatic. If upload fails, the same PDFs download instead. **Email PDF** is the other copy — send it to yourself or HR.
@@ -41,7 +43,7 @@ The live Pages site needs a **Web application** OAuth client ID baked into the b
    - `https://drawerboxspecialties-ops.github.io`
 4. Add the client ID to GitHub Actions secret `GOOGLE_CLIENT_ID` (the workflow sets `NEXT_PUBLIC_GOOGLE_CLIENT_ID`). For local dev, copy `.env.example` to `.env.local` and paste the same ID.
 
-Files go to **DBS Safety / Safety Meetings** (`11E67WkJF0_hJ8xzf694FhTmGSdShd6mK`). Do not put a client secret in this repo.
+Files go to **DBS Safety / Safety Meetings / year / month**. Safety Meetings is folder `11E67WkJF0_hJ8xzf694FhTmGSdShd6mK`. Do not put a client secret in this repo.
 
 ## Run locally
 

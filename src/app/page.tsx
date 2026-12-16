@@ -30,7 +30,7 @@ import {
   yearMonths,
 } from "@/lib/shop-data";
 import { archivePdfNames } from "@/lib/sheet-pdf";
-import { DRIVE_MEETINGS_FOLDER, sendPdfToDrive } from "@/lib/send-to-drive";
+import { safetyMeetingsPath, sendPdfToDrive } from "@/lib/send-to-drive";
 import { getTopic, type Topic } from "@/lib/topics";
 import { useShopStore } from "@/lib/use-shop-store";
 import { cn } from "@/lib/utils";
@@ -72,7 +72,7 @@ export default function HomePage() {
     try {
       setDriveNote(
         await sendPdfToDrive(
-          [DRIVE_MEETINGS_FOLDER],
+          safetyMeetingsPath(monthKey),
           archivePdfNames(topic, monthKey).talk,
           topic.pdf,
         ),

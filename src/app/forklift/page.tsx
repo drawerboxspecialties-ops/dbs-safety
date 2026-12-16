@@ -26,6 +26,7 @@ import {
 import {
   DRIVE_FORKLIFT_FOLDER,
   driveSafeName,
+  safetyMeetingsPath,
   sendPdfToDrive,
 } from "@/lib/send-to-drive";
 import { formatMeetingDate } from "@/lib/meeting-record";
@@ -73,7 +74,11 @@ export default function ForkliftPage() {
         try {
           notes.push(
             await sendPdfToDrive(
-              [DRIVE_FORKLIFT_FOLDER, active.label],
+              [
+                ...safetyMeetingsPath(file.date.slice(0, 7)),
+                DRIVE_FORKLIFT_FOLDER,
+                active.label,
+              ],
               `${file.date} ${driveSafeName(file.title)}.pdf`,
               file.pdf,
             ),
@@ -103,7 +108,11 @@ export default function ForkliftPage() {
     for (const item of added) {
       try {
         message = await sendPdfToDrive(
-          [DRIVE_FORKLIFT_FOLDER, label],
+          [
+            ...safetyMeetingsPath(item.date.slice(0, 7)),
+            DRIVE_FORKLIFT_FOLDER,
+            label,
+          ],
           `${item.date} ${driveSafeName(item.title)}.pdf`,
           item.pdf,
         );

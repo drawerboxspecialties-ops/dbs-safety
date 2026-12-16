@@ -13,7 +13,7 @@ import {
 import { useScannedSheet } from "@/lib/scanned-sheets";
 import { archivePdfNames } from "@/lib/sheet-pdf";
 import {
-  DRIVE_MEETINGS_FOLDER,
+  safetyMeetingsPath,
   sendPdfToDrive,
 } from "@/lib/send-to-drive";
 import { preloadGoogleSignIn } from "@/lib/drive-archive";
@@ -51,7 +51,7 @@ export function ScannedSheetButton({
       try {
         setDriveNote(
           await sendPdfToDrive(
-            [DRIVE_MEETINGS_FOLDER],
+            safetyMeetingsPath(month),
             archivePdfNames(topic, month).scanned,
             saved.pdf,
           ),
