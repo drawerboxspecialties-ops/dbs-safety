@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
+import { ForkliftManualUpload } from "@/components/forklift-manual-upload";
 import { ForkliftSignIn } from "@/components/forklift-sign-in";
 import { DatePicker } from "@/components/date-picker";
 import { PageFrame } from "@/components/page-frame";
@@ -126,6 +127,57 @@ export default function ForkliftPage() {
     return message;
   }
 
+  function shopDateISO() {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Los_Angeles",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  }
+
+  function paperSignInTitle() {
+    const time = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Los_Angeles",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date());
+    return `Forklift scanned sign-in ${time}`;
+  }
+
+  async function saveManualScan(file: File, date?: string) {
+    const added = await addFiles("sign-in", [file], {
+      title: paperSignInTitle(),
+      date: date || shopDateISO(),
+    });
+    setKind("sign-in");
+    if (added[0]) setSelectedId(added[0].id);
+    const label =
+      FORKLIFT_KINDS.find((item) => item.id === "sign-in")?.label ||
+      "Sign-in sheets";
+    let message = "Saved on this browser.";
+    const item = added[0];
+    if (item) {
+      try {
+        message = await sendPdfToDrive(
+          [
+            ...safetyMeetingsPath(item.date.slice(0, 7)),
+            DRIVE_FORKLIFT_FOLDER,
+            label,
+          ],
+          `${item.date} ${driveSafeName(item.title)}.pdf`,
+          item.pdf,
+        );
+      } catch (err) {
+        message =
+          err instanceof Error
+            ? err.message
+            : "Saved here. Google Drive did not take the file.";
+      }
+    }
+    return { message, pdf: item?.pdf || "" };
+  }
+
   async function downloadSelected() {
     if (!selected) return;
     const url = await resolveTopicFileUrl(selected.pdf);
@@ -166,13 +218,16 @@ export default function ForkliftPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Forklift</h1>
           <p className="text-sm text-muted-foreground">
-            Documentation, training, and an empty sign-in sheet. Separate from the monthly safety topic. Uploads and saved sheets go to Google Drive and stay on this browser.
+            Documentation, training, and sign-in. Use the on-screen sheet, or upload a paper sign-in when operators signed by hand. Separate from the monthly safety topic. Uploads go to Google Drive and stay on this browser.
           </p>
         </div>
         {showSignIn ? null : (
-          <Button type="button" onClick={() => setShowSignIn(true)}>
-            Sign-in sheet
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <ForkliftManualUpload onUpload={saveManualScan} />
+            <Button type="button" onClick={() => setShowSignIn(true)}>
+              Sign-in sheet
+            </Button>
+          </div>
         )}
       </div>
 
@@ -180,6 +235,7 @@ export default function ForkliftPage() {
         <ForkliftSignIn
           onBack={() => setShowSignIn(false)}
           onSavePdf={saveSignInPdf}
+          onSaveManual={saveManualScan}
         />
       ) : null}
 

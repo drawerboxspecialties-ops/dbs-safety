@@ -10,7 +10,7 @@ There is no set meeting day. Catch a department when you have time.
 
 Each topic has its own running sheet for the month. Signatures stay on that list until the next month starts a clean sheet.
 
-**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. **Sign-in sheet** opens an empty forklift roster: choose each employee and department from the lists, then sign. Saving that sheet sends it to **DBS Safety / Safety Meetings / year / month / Forklift / Sign-in sheets**. It does not change the monthly safety list.
+**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. **Sign-in sheet** opens an empty forklift roster: choose each employee and department from the lists, then sign. **Upload paper sign-in** files a scanned sheet when operators signed by hand. Saving either one sends it to **DBS Safety / Safety Meetings / year / month / Forklift / Sign-in sheets**. It does not change the monthly safety list.
 
 ## Keep records for compliance
 

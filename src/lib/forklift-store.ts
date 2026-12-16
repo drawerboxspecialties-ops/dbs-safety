@@ -19,7 +19,7 @@ export const FORKLIFT_KINDS = [
   {
     id: "sign-in",
     label: "Sign-in sheets",
-    hint: "Completed sign-in sheets from forklift training.",
+    hint: "Paper scans and completed sign-in sheets from forklift training.",
   },
 ] as const;
 
@@ -88,8 +88,16 @@ export function useForklift() {
     saveForklift(next);
   }
 
-  async function addFiles(kind: ForkliftKind, incoming: File[]) {
+  async function addFiles(
+    kind: ForkliftKind,
+    incoming: File[],
+    extras?: { date?: string; title?: string },
+  ) {
     const stored: ForkliftFile[] = [];
+    const dated =
+      extras?.date && /^\d{4}-\d{2}-\d{2}$/.test(extras.date)
+        ? extras.date
+        : todayISO();
     for (const file of incoming) {
       const readyFile = await normalizeTopicUpload(file);
       if (readyFile.size > 25 * 1024 * 1024) {
@@ -106,10 +114,10 @@ export function useForklift() {
       stored.push({
         id: newId(),
         kind,
-        title: titleFromPdfName(file.name),
+        title: extras?.title?.trim() || titleFromPdfName(file.name),
         fileName: readyFile.name,
         pdf,
-        date: todayISO(),
+        date: dated,
         addedAt: new Date().toISOString(),
       });
     }

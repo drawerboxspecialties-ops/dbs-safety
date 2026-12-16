@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DatePicker } from "@/components/date-picker";
+import { ForkliftManualUpload } from "@/components/forklift-manual-upload";
 import { SignatureImage, SignaturePad } from "@/components/signature-pad";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,9 +34,14 @@ const selectClass =
 export function ForkliftSignIn({
   onBack,
   onSavePdf,
+  onSaveManual,
 }: {
   onBack: () => void;
   onSavePdf: (file: File) => Promise<string>;
+  onSaveManual: (
+    file: File,
+    date?: string,
+  ) => Promise<{ message: string; pdf: string }>;
 }) {
   const [sheet, setSheet] = useState<ForkliftSignSheet | null>(null);
   const [signing, setSigning] = useState<
@@ -144,13 +150,14 @@ export function ForkliftSignIn({
         <div>
           <h2 className="text-lg font-semibold">Forklift sign-in</h2>
           <p className="text-sm text-muted-foreground">
-            Starts empty. Pick a name and a department on each line. This does not change the monthly safety list.
+            Starts empty. Pick a name and a department on each line, or upload the paper sheet if operators signed by hand. This does not change the monthly safety list.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={onBack}>
             Files
           </Button>
+          <ForkliftManualUpload date={form.date} onUpload={onSaveManual} />
           <Button type="button" variant="outline" onClick={() => window.print()}>
             Print
           </Button>
