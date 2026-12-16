@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { loadCrew, persistDefaultCrew } from "@/lib/crew-store";
-import { cloneEmployees, type Employee } from "@/lib/employees";
+import {
+  CREW_DIRECTORY_VERSION,
+  EMPLOYEES,
+  cloneEmployees,
+  type Employee,
+} from "@/lib/employees";
 import { readSheetQuery } from "@/lib/sheet-href";
 import type { TopicId } from "@/lib/topics";
 
@@ -44,6 +49,7 @@ export type SheetProgress = {
 const KEY = "dbs-safety-meeting";
 const SHEETS_KEY = "dbs-safety-meeting-sheets";
 const APPLIED_MONTH = "dbs-safety-applied-month";
+const ROSTER_VERSION_KEY = "dbs-safety-roster-version";
 
 export function todayISO() {
   const d = new Date();
@@ -170,8 +176,38 @@ export function sheetProgress(
   };
 }
 
+/** Replace this month and later sheets with the published directory. Past months stay. */
+function applyDirectoryToOpenSheets() {
+  if (typeof window === "undefined") return;
+  if (localStorage.getItem(ROSTER_VERSION_KEY) === CREW_DIRECTORY_VERSION) return;
+  const month = monthKeyNow();
+  const roster = cloneEmployees(EMPLOYEES);
+  const sheets = loadSheets();
+  for (const [id, state] of Object.entries(sheets)) {
+    const sep = id.indexOf("::");
+    const sheetMonth = sep >= 0 ? id.slice(0, sep) : "";
+    if (!sheetMonth || sheetMonth < month) continue;
+    sheets[id] = normalizeMeeting({ ...state, roster: cloneEmployees(roster) });
+  }
+  writeSheets(sheets);
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const current = normalizeMeeting(JSON.parse(raw) as Partial<MeetingState>);
+      const currentMonth = current.month || month;
+      if (currentMonth >= month) {
+        saveMeeting(normalizeMeeting({ ...current, roster: cloneEmployees(roster) }));
+      }
+    }
+  } catch {
+    /* leave the active sheet if it cannot be read */
+  }
+  localStorage.setItem(ROSTER_VERSION_KEY, CREW_DIRECTORY_VERSION);
+}
+
 export function loadMeeting(): MeetingState {
   if (typeof window === "undefined") return emptyMeeting();
+  applyDirectoryToOpenSheets();
   try {
     const raw = localStorage.getItem(KEY);
     const current = raw

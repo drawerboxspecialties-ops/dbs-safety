@@ -36,6 +36,7 @@ DEPT_ORDER = [
     "Shipping",
     "Trucking",
     "Maintenance",
+    "Production Supervisors",
     "Manufacturing",
 ]
 

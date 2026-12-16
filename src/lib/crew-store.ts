@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  CREW_DIRECTORY_VERSION,
   EMPLOYEES,
   makeEmployeeId,
   type Employee,
 } from "@/lib/employees";
 
 const KEY = "dbs-safety-crew";
+const VERSION_KEY = "dbs-safety-crew-version";
 
 export const REMOVE_PASSWORD = "Dbs92867";
 
@@ -34,6 +36,12 @@ function normalize(raw: unknown): Employee[] | null {
 export function loadCrew(): Employee[] {
   if (typeof window === "undefined") return cloneSeed();
   try {
+    if (localStorage.getItem(VERSION_KEY) !== CREW_DIRECTORY_VERSION) {
+      const seed = cloneSeed();
+      saveCrew(seed);
+      localStorage.setItem(VERSION_KEY, CREW_DIRECTORY_VERSION);
+      return seed;
+    }
     const raw = localStorage.getItem(KEY);
     if (!raw) return cloneSeed();
     return normalize(JSON.parse(raw)) ?? cloneSeed();
