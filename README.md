@@ -5,12 +5,12 @@ Shop safety app for **Drawer Box Specialties** (drawer boxes, cabinets, and door
 There is no set meeting day. Catch a department when you have time.
 
 1. **Safety Topic** — months start empty. Tap a month to open the talk on the **right**. Choose an existing talk or drop a new PDF — that talk stays locked on the month until you **Delete topic**. Trash on a talk in **Choose a talk** removes it from the list permanently.
-2. **Sign this sheet** — opens the roster in the same window. **Find a name** narrows the on-screen list. **Next to sign** opens the next person in that view who has not signed. Print and the PDF still include everyone. **Upload scanned sheet** files a paper sign-in for that month and topic when the crew signed on paper. **Save progress** sends that scan along with the month. **Save progress** keeps signatures on **that month only** and uploads this month’s sign-in PDF and talk PDF to Google Drive (`DBS Safety / Safety Meetings`, named `September 2026 PPE sign-in.pdf`). If Drive upload is unavailable, the PDFs download instead. Add or remove people and the new list is the default for later months; past months stay as they were. **Email PDF** attaches the sheet. **Packet** goes back to the talk.
+2. **Sign this sheet** — opens the roster in the same window. **Find a name** narrows the on-screen list. **Next to sign** opens the next person in that view who has not signed. Print and the PDF still include everyone. **Upload scanned sheet** files a paper sign-in for that month and topic when the crew signed on paper. That scan, a dropped talk PDF, and every Forklift upload are sent to Google Drive as soon as they are saved. The first send in a browser session may open a Google sign-in. **Save progress** still sends the month’s sign-in and talk. **Save progress** keeps signatures on **that month only** and uploads this month’s sign-in PDF and talk PDF to Google Drive (`DBS Safety / Safety Meetings`, named `September 2026 PPE sign-in.pdf`). If Drive upload is unavailable, the PDFs download instead. Add or remove people and the new list is the default for later months; past months stay as they were. **Email PDF** attaches the sheet. **Packet** goes back to the talk.
 3. **Who’s left** — glows unsigned names on the same sign-in sheet. No extra page.
 
 Each topic has its own running sheet for the month. Signatures stay on that list until the next month starts a clean sheet.
 
-**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. Those files stay on this browser and do not change the monthly safety topic or the employee list.
+**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. Those files go to **DBS Safety / Forklift** on Google Drive and stay on this browser. They do not change the monthly safety topic or the employee list.
 
 ## Keep records for compliance
 

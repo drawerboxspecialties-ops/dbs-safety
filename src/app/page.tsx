@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { preloadGoogleSignIn } from "@/lib/drive-archive";
 import { progressForMonth, useMeeting } from "@/lib/meeting-store";
 import { PdfFrame } from "@/components/pdf-frame";
 import { ingestPdf, packetUrl } from "@/lib/packet";
@@ -27,7 +28,9 @@ import {
   unlockMonth,
   yearMonths,
 } from "@/lib/shop-data";
-import { getTopic } from "@/lib/topics";
+import { archivePdfNames } from "@/lib/sheet-pdf";
+import { DRIVE_MEETINGS_FOLDER, sendPdfToDrive } from "@/lib/send-to-drive";
+import { getTopic, type Topic } from "@/lib/topics";
 import { useShopStore } from "@/lib/use-shop-store";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +44,7 @@ export default function HomePage() {
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [driveNote, setDriveNote] = useState("");
   const [expanded, setExpanded] = useState("");
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [assignYear, setAssignYear] = useState(() =>
@@ -56,6 +60,29 @@ export default function HomePage() {
     const nextMonth = meeting.month || shop.monthKey;
     setYear(Number(nextMonth.slice(0, 4)));
   }, [ready, meeting.month, shop.monthKey]);
+
+  useEffect(() => {
+    void preloadGoogleSignIn();
+  }, []);
+
+  async function publishTalk(topic: Topic, monthKey: string) {
+    if (!topic.pdf || topic.source !== "upload") return;
+    try {
+      setDriveNote(
+        await sendPdfToDrive(
+          [DRIVE_MEETINGS_FOLDER],
+          archivePdfNames(topic, monthKey).talk,
+          topic.pdf,
+        ),
+      );
+    } catch (err) {
+      setDriveNote(
+        err instanceof Error
+          ? err.message
+          : "Saved here. Google Drive did not take the file.",
+      );
+    }
+  }
 
   function showMonth(topicId: string, monthKey: string) {
     if (topicId) update({ topic: topicId, month: monthKey });
@@ -82,6 +109,8 @@ export default function HomePage() {
     setError("");
     await shop.save({ schedule });
     showMonth(topicId, monthKey);
+    const item = getTopic(topicId, catalog);
+    if (item.source === "upload") void publishTalk(item, monthKey);
   }
 
   async function removeTopicFromMonth(monthKey: string) {
@@ -137,6 +166,7 @@ export default function HomePage() {
       });
       setPendingFile(null);
       showMonth(created.id, monthKey);
+      void publishTalk(created, monthKey);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add PDF.");
     } finally {
@@ -356,6 +386,9 @@ export default function HomePage() {
               </button>
               {error ? (
                 <p className="mt-2 text-sm text-red-700">{error}</p>
+              ) : null}
+              {driveNote ? (
+                <p className="mt-2 text-sm text-muted-foreground">{driveNote}</p>
               ) : null}
             </div>
           }

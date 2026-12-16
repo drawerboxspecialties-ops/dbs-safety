@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { DatePicker } from "@/components/date-picker";
 import { PageFrame } from "@/components/page-frame";
@@ -16,11 +16,17 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { preloadGoogleSignIn } from "@/lib/drive-archive";
 import {
   FORKLIFT_KINDS,
   useForklift,
   type ForkliftKind,
 } from "@/lib/forklift-store";
+import {
+  DRIVE_FORKLIFT_FOLDER,
+  driveSafeName,
+  sendPdfToDrive,
+} from "@/lib/send-to-drive";
 import { formatMeetingDate } from "@/lib/meeting-record";
 import { resolveTopicFileUrl } from "@/lib/topic-files";
 import { cn } from "@/lib/utils";
@@ -32,6 +38,11 @@ export default function ForkliftPage() {
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [driveNote, setDriveNote] = useState("");
+
+  useEffect(() => {
+    void preloadGoogleSignIn();
+  }, []);
   const [pendingRemove, setPendingRemove] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -51,9 +62,29 @@ export default function ForkliftPage() {
     if (!incoming.length) return;
     setBusy(true);
     setError("");
+    setDriveNote("");
     try {
       const added = await addFiles(kind, incoming);
       if (added[0]) setSelectedId(added[0].id);
+      const notes: string[] = [];
+      for (const file of added) {
+        try {
+          notes.push(
+            await sendPdfToDrive(
+              [DRIVE_FORKLIFT_FOLDER, active.label],
+              `${file.date} ${driveSafeName(file.title)}.pdf`,
+              file.pdf,
+            ),
+          );
+        } catch (err) {
+          notes.push(
+            err instanceof Error
+              ? err.message
+              : "Saved here. Google Drive did not take the file.",
+          );
+        }
+      }
+      if (notes.length) setDriveNote(notes[notes.length - 1]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add that file.");
     } finally {
@@ -101,7 +132,7 @@ export default function ForkliftPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Forklift</h1>
           <p className="text-sm text-muted-foreground">
-            Documentation, training, and sign-in sheets. Separate from the monthly safety topic. Files stay on this browser.
+            Documentation, training, and sign-in sheets. Separate from the monthly safety topic. Each upload is sent to Google Drive and kept on this browser.
           </p>
         </div>
       </div>
@@ -167,6 +198,9 @@ export default function ForkliftPage() {
             </p>
           </button>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
+          {driveNote ? (
+            <p className="text-sm text-muted-foreground">{driveNote}</p>
+          ) : null}
 
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
             {visible.length === 0 ? (

@@ -11,6 +11,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useScannedSheet } from "@/lib/scanned-sheets";
+import { archivePdfNames } from "@/lib/sheet-pdf";
+import {
+  DRIVE_MEETINGS_FOLDER,
+  sendPdfToDrive,
+} from "@/lib/send-to-drive";
+import { preloadGoogleSignIn } from "@/lib/drive-archive";
+import { getTopic } from "@/lib/topics";
+import { useShopStore } from "@/lib/use-shop-store";
 import { cn } from "@/lib/utils";
 
 export function ScannedSheetButton({
@@ -23,10 +31,12 @@ export function ScannedSheetButton({
   monthLabel?: string;
 }) {
   const { sheet, savePages, remove } = useScannedSheet(month, topicId);
+  const shop = useShopStore();
   const [open, setOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [driveNote, setDriveNote] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function takeFiles(list: FileList | File[] | null | undefined) {
@@ -34,8 +44,25 @@ export function ScannedSheetButton({
     if (!incoming.length) return;
     setBusy(true);
     setError("");
+    setDriveNote("");
     try {
-      await savePages(incoming);
+      const saved = await savePages(incoming);
+      const topic = getTopic(topicId, shop.store.topics);
+      try {
+        setDriveNote(
+          await sendPdfToDrive(
+            [DRIVE_MEETINGS_FOLDER],
+            archivePdfNames(topic, month).scanned,
+            saved.pdf,
+          ),
+        );
+      } catch (err) {
+        setDriveNote(
+          err instanceof Error
+            ? err.message
+            : "Saved here. Google Drive did not take the file.",
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save that scan.");
     } finally {
@@ -53,6 +80,7 @@ export function ScannedSheetButton({
         onClick={() => {
           setError("");
           setOpen(true);
+          void preloadGoogleSignIn();
         }}
       >
         {sheet ? "Scanned sheet" : "Upload scanned sheet"}
@@ -65,7 +93,7 @@ export function ScannedSheetButton({
             </DialogTitle>
             <DialogDescription>
               {monthLabel ? `${monthLabel}. ` : ""}
-              Use this when the crew signed on paper instead of on screen. The employee list stays the same. Save progress also sends this file with the month.
+              Use this when the crew signed on paper instead of on screen. The employee list stays the same. The scan is sent to Google Drive as soon as it is saved here.
             </DialogDescription>
           </DialogHeader>
           <input
@@ -116,6 +144,9 @@ export function ScannedSheetButton({
             </p>
           </button>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
+          {driveNote ? (
+            <p className="text-sm text-muted-foreground">{driveNote}</p>
+          ) : null}
           {sheet ? (
             <>
               <PdfFrame

@@ -5,6 +5,7 @@ const EMAIL_KEY = "dbs-safety-drive-email";
 
 export const DRIVE_ROOT_FOLDER = "DBS Safety";
 export const DRIVE_MEETINGS_FOLDER = "Safety Meetings";
+export const DRIVE_FORKLIFT_FOLDER = "Forklift";
 export const DRIVE_ROOT_FOLDER_ID = "1x-owvJScsbEdHfXHANsvNPX4Uki0OeRP";
 export const DRIVE_MEETINGS_FOLDER_ID = "11E67WkJF0_hJ8xzf694FhTmGSdShd6mK";
 
@@ -467,7 +468,8 @@ async function uploadPdf(
 ) {
   const cache = readFileIdCache();
   let keepId = "";
-  const cachedId = cache[name];
+  const cacheKey = `${folderId}:${name}`;
+  const cachedId = cache[cacheKey] || cache[name];
   if (cachedId && (await fileStillThere(token, cachedId))) {
     keepId = cachedId;
   }
@@ -490,7 +492,7 @@ async function uploadPdf(
     matches = await listNamedFiles(token, name, folderId);
   }
 
-  cache[name] = keepId;
+  cache[cacheKey] = keepId;
   writeFileIdCache(cache);
 
   for (const file of matches) {
@@ -512,19 +514,68 @@ async function readAccountEmail(token: string) {
   }
 }
 
-export async function uploadMeetingPdfs(files: { name: string; blob: Blob }[]) {
-  const token = await accessToken(false);
-  const email = (await readAccountEmail(token)) || readStored(EMAIL_KEY);
-  if (email) writeStored(EMAIL_KEY, email);
-  const folderId = await meetingsFolderId(token);
+async function rootFolderId(token: string) {
+  if (await folderStillThere(token, DRIVE_ROOT_FOLDER_ID)) return DRIVE_ROOT_FOLDER_ID;
+  let rootId = await findFolder(token, DRIVE_ROOT_FOLDER);
+  if (!rootId) rootId = await createFolder(token, DRIVE_ROOT_FOLDER);
+  return rootId;
+}
+
+async function nestedFolderId(token: string, folderPath: string[]) {
+  let parent = await rootFolderId(token);
+  for (const name of folderPath) {
+    let id = await findFolder(token, name, parent);
+    if (!id) id = await createFolder(token, name, parent);
+    parent = id;
+  }
+  return parent;
+}
+
+async function storePdfs(
+  token: string,
+  folderId: string,
+  files: { name: string; blob: Blob }[],
+) {
   let replaced = false;
   for (const file of files) {
     const result = await uploadPdf(token, folderId, file.name, file.blob);
     if (result.replaced) replaced = true;
   }
+  return replaced;
+}
+
+async function driveSession() {
+  const token = await accessToken(false);
+  const email = (await readAccountEmail(token)) || readStored(EMAIL_KEY);
+  if (email) writeStored(EMAIL_KEY, email);
+  return { token, email };
+}
+
+export async function uploadMeetingPdfs(files: { name: string; blob: Blob }[]) {
+  const { token, email } = await driveSession();
+  const folderId = await meetingsFolderId(token);
+  const replaced = await storePdfs(token, folderId, files);
   return {
     email,
     folder: `${DRIVE_ROOT_FOLDER} / ${DRIVE_MEETINGS_FOLDER}`,
+    replaced,
+  };
+}
+
+/** Put PDFs in DBS Safety / folderPath, creating any missing folders. */
+export async function uploadDrivePdfs(
+  folderPath: string[],
+  files: { name: string; blob: Blob }[],
+) {
+  const { token, email } = await driveSession();
+  const folderId =
+    folderPath.length === 1 && folderPath[0] === DRIVE_MEETINGS_FOLDER
+      ? await meetingsFolderId(token)
+      : await nestedFolderId(token, folderPath);
+  const replaced = await storePdfs(token, folderId, files);
+  return {
+    email,
+    folder: [DRIVE_ROOT_FOLDER, ...folderPath].join(" / "),
     replaced,
   };
 }
