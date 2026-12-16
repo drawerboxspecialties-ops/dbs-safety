@@ -112,8 +112,8 @@ export const EMPLOYEES: Employee[] = SEED.map((person) => ({
   department: person.department,
 }));
 
-/** The sign-in sheet is the payroll directory only. No extra blank lines. */
-export const BLANK_ROWS = 0;
+/** Blank lines after the directory for temps or anyone else in the meeting. */
+export const BLANK_ROWS = 4;
 
 export function departmentOptions(employees: Employee[] = EMPLOYEES) {
   const extra = employees
