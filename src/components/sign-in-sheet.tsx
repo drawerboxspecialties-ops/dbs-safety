@@ -42,29 +42,19 @@ import {
   useMeeting,
   type SignRow,
 } from "@/lib/meeting-store";
+import { preloadGoogleSignIn } from "@/lib/drive-archive";
 import {
-  hasGoogleClientId,
-  preloadGoogleSignIn,
-  uploadMeetingPdfs,
-} from "@/lib/drive-archive";
-import {
-  blobFromUrl,
-  downloadBlob,
   loadLastEmailTo,
   saveLastEmailTo,
   shareSignInPdf,
 } from "@/lib/email-sheet";
 import { readSheetQuery, sheetHref } from "@/lib/sheet-href";
 import {
-  archivePdfNames,
   buildSignInPdf,
   sheetEmailSubject,
   sheetPdfFilename,
 } from "@/lib/sheet-pdf";
 import { normalizeSignature } from "@/lib/signature-image";
-import { packetUrl } from "@/lib/packet";
-import { scannedSheetFor } from "@/lib/scanned-sheets";
-import { readTopicFileBlob } from "@/lib/topic-files";
 import { ScannedSheetButton } from "@/components/scanned-sheet-button";
 import { getTopic } from "@/lib/topics";
 import { useShopStore } from "@/lib/use-shop-store";
@@ -458,35 +448,17 @@ export function SignInSheet({
     }
   }
 
-  function keepLocalCopies(
-    sheet: Blob,
-    talk: Blob | null,
-    scan: Blob | null,
-    names: {
-      signIn: string;
-      talk: string;
-      scanned: string;
-    },
-  ) {
-    downloadBlob(sheet, names.signIn);
-    if (talk) downloadBlob(talk, names.talk);
-    if (scan) downloadBlob(scan, names.scanned);
-  }
-
   async function saveSheetProgress() {
     const crew = cloneEmployees(sheetCrew);
     // Save progress always freezes the current employee list onto this
-    // month and the default crew for later months.
+    // month and the default crew for later months. It does not send a
+    // generated PDF to Drive. Paper scans and topic files upload themselves.
     saveAsDefault(crew);
     const saved = saveProgress(crew);
     const n = signedCount(saved);
     const monthKey = saved.month || shop.monthKey;
     const monthLabel = shop.formatMonthLabel(monthKey);
-      const names = archivePdfNames(topic, monthKey);
-      const scan = scannedSheetFor(monthKey, topic.id);
-      const scanBlob = scan ? await readTopicFileBlob(scan.pdf) : null;
-      const paper = scanBlob ? " Scanned sign-in included." : "";
-      setSaveBusy(true);
+    setSaveBusy(true);
     try {
       const rows = await Promise.all(
         saved.rows.map(async (row) => ({
@@ -497,63 +469,17 @@ export function SignInSheet({
       const trainerSig = saved.trainerSig
         ? await normalizeSignature(saved.trainerSig)
         : saved.trainerSig;
-      const cleaned = { ...saved, rows, trainerSig };
       update({ rows, trainerSig });
-      const sheet = await buildSignInPdf({
-        meeting: cleaned,
-        topic,
-        employees: crew,
-        monthLabel,
-      });
-      let talk: Blob | null = null;
-      const talkUrl = packetUrl(topic.pdf);
-      if (talkUrl) {
-        try {
-          talk = await blobFromUrl(talkUrl);
-        } catch {
-          talk = null;
-        }
-      }
-
-      if (!hasGoogleClientId()) {
-        keepLocalCopies(sheet, talk, scanBlob, names);
-        setListNote(
-          n
-            ? `Saved ${topic.shortTitle} for ${monthLabel} — ${n} signed, ${crew.length} on employee list. PDFs downloaded.${paper}`
-            : `Saved the ${topic.shortTitle} sheet for ${monthLabel} — ${crew.length} on employee list. PDFs downloaded.${paper}`,
-        );
-        return;
-      }
-
-      const files = [{ name: names.signIn, blob: sheet }];
-      if (talk) files.push({ name: names.talk, blob: talk });
-      if (scanBlob) files.push({ name: names.scanned, blob: scanBlob });
-
-      try {
-        const uploaded = await uploadMeetingPdfs(files, monthKey);
-        const dest = uploaded.replaced
-          ? `Updated Google Drive → ${uploaded.folder}`
-          : `Uploaded to Google Drive → ${uploaded.folder}`;
-        setListNote(
-          n
-            ? `Saved ${topic.shortTitle} for ${monthLabel} — ${n} signed, ${crew.length} on employee list. ${dest}${uploaded.email ? ` (${uploaded.email})` : ""}.`
-            : `Saved the ${topic.shortTitle} sheet for ${monthLabel} — ${crew.length} on employee list. ${dest}${uploaded.email ? ` (${uploaded.email})` : ""}.`,
-        );
-      } catch (err) {
-        keepLocalCopies(sheet, talk, scanBlob, names);
-        const msg =
-          err instanceof Error ? err.message : "Google Drive upload failed.";
-        setListNote(
-          n
-            ? `Saved ${topic.shortTitle} for ${monthLabel} — ${n} signed. Drive upload failed (${msg}). PDFs downloaded instead.`
-            : `Saved the ${topic.shortTitle} sheet for ${monthLabel}. Drive upload failed (${msg}). PDFs downloaded instead.`,
-        );
-      }
+      setListNote(
+        n
+          ? `Saved ${topic.shortTitle} for ${monthLabel} — ${n} signed, ${crew.length} on employee list.`
+          : `Saved the ${topic.shortTitle} sheet for ${monthLabel} — ${crew.length} on employee list.`,
+      );
     } catch {
       setListNote(
         n
-          ? `Saved ${topic.shortTitle} for ${monthLabel} — ${n} signed. Could not build the PDFs.`
-          : `Saved the ${topic.shortTitle} sheet for ${monthLabel}. Could not build the PDFs.`,
+          ? `Saved ${topic.shortTitle} for ${monthLabel} — ${n} signed. A signature could not be stored.`
+          : `Saved the ${topic.shortTitle} sheet for ${monthLabel}. A signature could not be stored.`,
       );
     } finally {
       setSaveBusy(false);

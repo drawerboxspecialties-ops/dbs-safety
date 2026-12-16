@@ -70,29 +70,7 @@ export default function ForkliftPage() {
     try {
       const added = await addFiles(kind, incoming);
       if (added[0]) setSelectedId(added[0].id);
-      const notes: string[] = [];
-      for (const file of added) {
-        try {
-          notes.push(
-            await sendPdfToDrive(
-              [
-                ...safetyMeetingsPath(file.date.slice(0, 7)),
-                DRIVE_FORKLIFT_FOLDER,
-                active.label,
-              ],
-              `${file.date} ${driveSafeName(file.title)}.pdf`,
-              file.pdf,
-            ),
-          );
-        } catch (err) {
-          notes.push(
-            err instanceof Error
-              ? err.message
-              : "Saved here. Google Drive did not take the file.",
-          );
-        }
-      }
-      if (notes.length) setDriveNote(notes[notes.length - 1]);
+      setDriveNote("Saved on this browser.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add that file.");
     } finally {
@@ -101,30 +79,8 @@ export default function ForkliftPage() {
   }
 
   async function saveSignInPdf(file: File) {
-    const added = await addFiles("sign-in", [file]);
-    const label =
-      FORKLIFT_KINDS.find((item) => item.id === "sign-in")?.label ||
-      "Sign-in sheets";
-    let message = "Saved on this browser.";
-    for (const item of added) {
-      try {
-        message = await sendPdfToDrive(
-          [
-            ...safetyMeetingsPath(item.date.slice(0, 7)),
-            DRIVE_FORKLIFT_FOLDER,
-            label,
-          ],
-          `${item.date} ${driveSafeName(item.title)}.pdf`,
-          item.pdf,
-        );
-      } catch (err) {
-        message =
-          err instanceof Error
-            ? err.message
-            : "Saved here. Google Drive did not take the file.";
-      }
-    }
-    return message;
+    await addFiles("sign-in", [file]);
+    return "Saved on this browser.";
   }
 
   function shopDateISO() {
@@ -218,7 +174,7 @@ export default function ForkliftPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Forklift</h1>
           <p className="text-sm text-muted-foreground">
-            Documentation, training, and sign-in. Use the on-screen sheet, or upload a paper sign-in when operators signed by hand. Separate from the monthly safety topic. Uploads go to Google Drive and stay on this browser.
+            Documentation, training, and sign-in stay on this browser. Upload paper sign-in when operators signed by hand — that scan is the forklift file sent to Google Drive. Separate from the monthly safety topic.
           </p>
         </div>
         {showSignIn ? null : (
