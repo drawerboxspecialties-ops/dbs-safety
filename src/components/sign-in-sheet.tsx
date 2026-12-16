@@ -140,6 +140,7 @@ export function SignInSheet({
   const [removePassword, setRemovePassword] = useState("");
   const [removeError, setRemoveError] = useState("");
   const [showLeft, setShowLeft] = useState(false);
+  const [find, setFind] = useState("");
   const [draftSig, setDraftSig] = useState("");
   const [emailOpen, setEmailOpen] = useState(false);
   const [emailTo, setEmailTo] = useState("");
@@ -619,6 +620,71 @@ export function SignInSheet({
     setSigning(null);
   }
 
+  function matchesFind(name: string, dept: string) {
+    const q = find.trim().toLowerCase();
+    if (!q) return true;
+    return name.toLowerCase().includes(q) || dept.toLowerCase().includes(q);
+  }
+
+  function peopleInView() {
+    return roster.filter((person) => {
+      if (person.extra) return false;
+      if (meeting.department && person.dept !== meeting.department) return false;
+      const state = meetingRow(meeting, person);
+      return matchesFind(state.name || person.name, person.dept);
+    });
+  }
+
+  function nextUnsigned(afterId?: string) {
+    const people = peopleInView();
+    const stillOpen = (person: RosterPerson) =>
+      person.id !== afterId && !isSigned(meetingRow(meeting, person).sig);
+    const start = afterId
+      ? Math.max(people.findIndex((person) => person.id === afterId) + 1, 0)
+      : 0;
+    for (let i = start; i < people.length; i += 1) {
+      if (stillOpen(people[i])) return people[i];
+    }
+    if (!afterId) return null;
+    for (let i = 0; i < start && i < people.length; i += 1) {
+      if (stillOpen(people[i])) return people[i];
+    }
+    return null;
+  }
+
+  function signNext() {
+    if (!signing || signing.kind !== "employee") {
+      applyDraft();
+      return;
+    }
+    const signedNow = isSigned(draftSig);
+    patchRow(signing.person, {
+      sig: draftSig,
+      signedAt: signedNow ? meeting.date : "",
+    });
+    const next = nextUnsigned(signing.person.id);
+    if (!next) {
+      setSigning(null);
+      if (signedNow) setListNote("Everyone in this view has signed.");
+      return;
+    }
+    setDraftSig(meetingRow(meeting, next).sig);
+    setSigning({ kind: "employee", person: next });
+  }
+
+  function deptDone(department: string) {
+    return sheetCrew
+      .filter(
+        (person) => department === "*" || person.department === department,
+      )
+      .filter((person) => {
+        const row = meeting.rows.find(
+          (r) => (r.id && r.id === person.id) || r.name === person.name,
+        );
+        return Boolean(row && isSigned(row.sig));
+      }).length;
+  }
+
   const body = (
     <>
       <PageChrome title={meeting.department || topic.shortTitle}>
@@ -634,6 +700,22 @@ export function SignInSheet({
             Packet
           </Link>
         )}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!nextUnsigned()}
+          title={
+            nextUnsigned()
+              ? "Open the next person who has not signed"
+              : "Everyone in this view has signed"
+          }
+          onClick={() => {
+            const person = nextUnsigned();
+            if (person) openSign({ kind: "employee", person });
+          }}
+        >
+          Next to sign
+        </Button>
         <Button
           type="button"
           variant={showLeft ? "default" : "outline"}
@@ -709,28 +791,59 @@ export function SignInSheet({
           </div>
         </div>
 
+        <div className="print:hidden mt-3 flex flex-wrap items-center gap-2">
+          <Input
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+            placeholder="Find a name"
+            aria-label="Find an employee"
+            className="h-9 w-full max-w-xs text-sm sm:w-56"
+          />
+          {find ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setFind("")}
+            >
+              Show everyone
+            </Button>
+          ) : null}
+          {find.trim() ? (
+            <p className="text-sm text-muted-foreground">
+              {peopleInView().length === 0
+                ? `No one matches “${find.trim()}”.`
+                : `Showing ${peopleInView().length} on screen. The list is still ${sheetCrew.length} employees.`}
+            </p>
+          ) : null}
+        </div>
+
         <div className="print:hidden mt-3 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => update({ department: "" })}
             className={deptChip(!meeting.department)}
           >
-            All
+            All {deptDone("*")}/{sheetCrew.length}
           </button>
           {departments
             .filter((dept) =>
               sheetCrew.some((person) => person.department === dept),
             )
-            .map((dept) => (
+            .map((dept) => {
+              const total = sheetCrew.filter(
+                (person) => person.department === dept,
+              ).length;
+              return (
             <button
               key={dept}
               type="button"
               onClick={() => update({ department: dept })}
               className={deptChip(meeting.department === dept)}
             >
-              {dept}
+              {dept} {deptDone(dept)}/{total}
             </button>
-          ))}
+              );
+            })}
         </div>
 
         <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
@@ -739,17 +852,22 @@ export function SignInSheet({
               ? `${deptSigned} of ${visibleEmployees.length} in ${meeting.department} signed · ${signed} on this ${topic.shortTitle} list`
               : `${signed} signed on this ${topic.shortTitle} list · ${sheetCrew.length} employees`}
           </p>
-          <div className="print:hidden flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => setAdding(true)}>
-              Add employee
-            </Button>
-            <Button type="button" variant="outline" onClick={saveList}>
-              Use list next month
-            </Button>
-            <Button type="button" variant="ghost" onClick={restoreList}>
-              Restore original
-            </Button>
-          </div>
+          <details className="print:hidden">
+            <summary className="cursor-pointer text-sm font-medium text-cyan-900">
+              Change the list
+            </summary>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={() => setAdding(true)}>
+                Add employee
+              </Button>
+              <Button type="button" variant="outline" onClick={saveList}>
+                Use list next month
+              </Button>
+              <Button type="button" variant="ghost" onClick={restoreList}>
+                Restore original
+              </Button>
+            </div>
+          </details>
         </div>
         {listNote || meeting.savedAt ? (
           <p className="print:hidden mb-1 text-xs text-muted-foreground">
@@ -798,6 +916,10 @@ export function SignInSheet({
                   onCommitRename={commitRename}
                   onMove={startMove}
                   onRemove={removeEmployee}
+                  onScreen={(person) => {
+                    const state = rowState(person);
+                    return matchesFind(state.name || person.name, person.dept);
+                  }}
                 />
               ))}
               {roster
@@ -807,7 +929,10 @@ export function SignInSheet({
                   return (
                     <tr
                       key={r.id}
-                      className={i % 2 ? "bg-neutral-100" : "bg-white"}
+                      className={cn(
+                        i % 2 ? "bg-neutral-100" : "bg-white",
+                        !matchesFind(state.name, state.dept) && "find-off",
+                      )}
                     >
                       <td className="border border-black px-2 py-2 text-center text-[10pt] leading-tight">
                         {r.n}
@@ -854,7 +979,7 @@ export function SignInSheet({
                           </button>
                         ) : (
                           <span className="text-xs text-muted-foreground">
-                            Guest
+                            Write in
                           </span>
                         )}
                       </td>
@@ -943,9 +1068,14 @@ export function SignInSheet({
             ) : null}
           </div>
           <DialogFooter>
-            <Button type="button" onClick={applyDraft}>
+            <Button type="button" variant="outline" onClick={applyDraft}>
               Done
             </Button>
+            {signing?.kind === "employee" ? (
+              <Button type="button" onClick={signNext}>
+                Next unsigned
+              </Button>
+            ) : null}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1313,6 +1443,7 @@ const GroupRows = memo(function GroupRows({
   onCommitRename,
   onMove,
   onRemove,
+  onScreen,
 }: {
   department: string;
   count: number;
@@ -1324,11 +1455,13 @@ const GroupRows = memo(function GroupRows({
   onCommitRename: (person: RosterPerson) => void;
   onMove: (person: RosterPerson) => void;
   onRemove: (id: string, name: string) => void;
+  onScreen: (person: RosterPerson) => boolean;
 }) {
   const left = rows.filter((r) => !isSigned(rowState(r).sig)).length;
+  const shown = rows.filter(onScreen).length;
   return (
     <>
-      <tr className="bg-neutral-200 print:hidden">
+      <tr className={cn("bg-neutral-200 print:hidden", shown === 0 && "find-off")}>
         <td
           colSpan={5}
           className="border border-black px-2 py-0.5 text-[11pt] font-bold"
@@ -1348,6 +1481,7 @@ const GroupRows = memo(function GroupRows({
             key={r.id}
             className={cn(
               i % 2 ? "bg-neutral-100" : "bg-white",
+              !onScreen(r) && "find-off",
               showLeft &&
                 unsigned &&
                 "bg-amber-100 shadow-[inset_0_0_0_2px_#f59e0b,0_0_18px_rgba(245,158,11,0.45)] print:bg-white print:shadow-none",

@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useMeeting } from "@/lib/meeting-store";
+import { progressForMonth, useMeeting } from "@/lib/meeting-store";
 import { PdfFrame } from "@/components/pdf-frame";
 import { ingestPdf, packetUrl } from "@/lib/packet";
 import {
@@ -149,6 +149,10 @@ export default function HomePage() {
   const expandedTopic = expandedTopicId
     ? getTopic(expandedTopicId, catalog)
     : null;
+  const caught =
+    expanded && expandedTopicId
+      ? progressForMonth(expanded, expandedTopicId)
+      : null;
 
   if (!ready) {
     return (
@@ -216,6 +220,9 @@ export default function HomePage() {
                         </h3>
                         <p className="text-xs text-muted-foreground">
                           Locked until you delete it
+                          {caught && caught.signed > 0
+                            ? ` · ${caught.signed} signed`
+                            : ""}
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">

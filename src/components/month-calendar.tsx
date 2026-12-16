@@ -159,6 +159,11 @@ export function MonthCalendar({
                   <div className="flex items-center justify-between gap-1.5">
                     <p className="text-sm font-semibold">
                       {formatMonthShort(key)}
+                      {preview && signed > 0 ? (
+                        <span className="ml-1.5 text-[11px] font-medium text-emerald-800">
+                          {signed} signed
+                        </span>
+                      ) : null}
                     </p>
                     {preview ? null : (
                       <span

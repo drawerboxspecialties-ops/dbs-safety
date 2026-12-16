@@ -244,3 +244,9 @@
     opacity: 0 !important;
   }
 }
+
+@media screen {
+  .osha-sheet tr.find-off {
+    display: none;
+  }
+}

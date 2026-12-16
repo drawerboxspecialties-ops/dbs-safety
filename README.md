@@ -5,7 +5,7 @@ Shop safety app for **Drawer Box Specialties** (drawer boxes, cabinets, and door
 There is no set meeting day. Catch a department when you have time.
 
 1. **Safety Topic** — months start empty. Tap a month to open the talk on the **right**. Choose an existing talk or drop a new PDF — that talk stays locked on the month until you **Delete topic**. Trash on a talk in **Choose a talk** removes it from the list permanently.
-2. **Sign this sheet** — opens the roster in the same window. **Save progress** keeps signatures on **that month only** and uploads this month’s sign-in PDF and talk PDF to Google Drive (`DBS Safety / Safety Meetings`, named `September 2026 PPE sign-in.pdf`). If Drive upload is unavailable, the PDFs download instead. Add or remove people and the new list is the default for later months; past months stay as they were. **Email PDF** attaches the sheet. **Packet** goes back to the talk.
+2. **Sign this sheet** — opens the roster in the same window. **Find a name** narrows the on-screen list. **Next to sign** opens the next person in that view who has not signed. Print and the PDF still include everyone. **Save progress** keeps signatures on **that month only** and uploads this month’s sign-in PDF and talk PDF to Google Drive (`DBS Safety / Safety Meetings`, named `September 2026 PPE sign-in.pdf`). If Drive upload is unavailable, the PDFs download instead. Add or remove people and the new list is the default for later months; past months stay as they were. **Email PDF** attaches the sheet. **Packet** goes back to the talk.
 3. **Who’s left** — glows unsigned names on the same sign-in sheet. No extra page.
 
 Each topic has its own running sheet for the month. Signatures stay on that list until the next month starts a clean sheet.
