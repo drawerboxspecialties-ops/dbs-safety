@@ -16,13 +16,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  FORKLIFT_EMPTY_ROWS,
   blankForkliftRow,
   buildForkliftSignPdf,
-  emptyForkliftSheet,
   forkliftDepartments,
   forkliftEmployees,
   loadForkliftSheet,
+  loadSavedForkliftList,
   saveForkliftSheet,
+  saveSavedForkliftList,
   type ForkliftSignSheet,
 } from "@/lib/forklift-sheet";
 import { isSigned } from "@/lib/meeting-record";
@@ -51,11 +53,14 @@ export function ForkliftSignIn({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [savedCount, setSavedCount] = useState(0);
+  const [confirmClear, setConfirmClear] = useState(false);
   const people = useMemo(() => forkliftEmployees(), []);
   const departments = useMemo(() => forkliftDepartments(), []);
 
   useEffect(() => {
     setSheet(loadForkliftSheet());
+    setSavedCount(loadSavedForkliftList().length);
   }, []);
 
   useEffect(() => {
@@ -125,6 +130,56 @@ export function ForkliftSignIn({
       ? form.rows.find((row) => row.id === signing.id)?.name || "Employee"
       : form.trainer || "Trainer";
 
+  function freshRows() {
+    return Array.from({ length: FORKLIFT_EMPTY_ROWS }, () => blankForkliftRow());
+  }
+
+  function saveList() {
+    const count = saveSavedForkliftList(form.rows);
+    if (!count) {
+      setError("Pick at least one name before saving the list.");
+      setNote("");
+      return;
+    }
+    setSavedCount(count);
+    setError("");
+    setNote(
+      `Saved ${count} name${count === 1 ? "" : "s"}. Use saved list puts them on the next sheet.`,
+    );
+  }
+
+  function useSavedList() {
+    const saved = loadSavedForkliftList();
+    if (!saved.length) {
+      setError("No saved list yet.");
+      setNote("");
+      return;
+    }
+    const rows = saved.map((person) => ({
+      ...blankForkliftRow(),
+      employeeId: person.employeeId,
+      name: person.name,
+      dept: person.dept,
+    }));
+    while (rows.length < FORKLIFT_EMPTY_ROWS) rows.push(blankForkliftRow());
+    patch({ rows });
+    setError("");
+    setNote(
+      `Loaded ${saved.length} saved name${saved.length === 1 ? "" : "s"}. Signatures start blank.`,
+    );
+  }
+
+  function clearList() {
+    patch({ rows: freshRows() });
+    setConfirmClear(false);
+    setError("");
+    setNote(
+      savedCount
+        ? "List cleared. The saved list is still there."
+        : "List cleared.",
+    );
+  }
+
   async function saveSheet() {
     setBusy(true);
     setError("");
@@ -150,7 +205,7 @@ export function ForkliftSignIn({
         <div>
           <h2 className="text-lg font-semibold">Forklift sign-in</h2>
           <p className="text-sm text-muted-foreground">
-            Starts empty. Pick a name and a department on each line, or upload the paper sheet if operators signed by hand. This does not change the monthly safety list.
+            Starts empty. Pick a name and a department on each line. Save list keeps those names for next time. Clear list removes them from this sheet. This does not change the monthly safety list.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -160,6 +215,20 @@ export function ForkliftSignIn({
           <ForkliftManualUpload date={form.date} onUpload={onSaveManual} />
           <Button type="button" variant="outline" onClick={() => window.print()}>
             Print
+          </Button>
+          <Button type="button" variant="outline" onClick={saveList}>
+            Save list
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={savedCount === 0}
+            onClick={useSavedList}
+          >
+            Use saved list{savedCount ? ` (${savedCount})` : ""}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => setConfirmClear(true)}>
+            Clear list
           </Button>
           <Button type="button" disabled={busy} onClick={() => void saveSheet()}>
             {busy ? "Saving…" : "Save sheet"}
@@ -223,22 +292,6 @@ export function ForkliftSignIn({
               onClick={() => patch({ rows: [...sheet.rows, blankForkliftRow()] })}
             >
               Add a line
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Clear this forklift sheet? Names and signatures on it will be removed.",
-                  )
-                ) {
-                  setSheet(emptyForkliftSheet());
-                  setNote("");
-                }
-              }}
-            >
-              Clear sheet
             </Button>
           </div>
         </div>
@@ -373,6 +426,25 @@ export function ForkliftSignIn({
           </button>
         </section>
       </article>
+
+      <Dialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <DialogContent className="sm:max-w-md" showCloseButton>
+          <DialogHeader>
+            <DialogTitle>Clear this list?</DialogTitle>
+            <DialogDescription>
+              Names and signatures come off this sheet. Date, topic, and trainer stay. A list you already saved can be put back with Use saved list.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmClear(false)}>
+              Keep it
+            </Button>
+            <Button type="button" variant="destructive" onClick={clearList}>
+              Clear list
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={signing !== null}

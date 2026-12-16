@@ -24,6 +24,13 @@ export type ForkliftSignSheet = {
 };
 
 const KEY = "dbs-safety-forklift-signin";
+const LIST_KEY = "dbs-safety-forklift-saved-list";
+
+export type ForkliftSavedPerson = {
+  employeeId: string;
+  name: string;
+  dept: string;
+};
 
 export function forkliftEmployees(): Employee[] {
   return [...EMPLOYEES].sort((a, b) => a.name.localeCompare(b.name));
@@ -100,6 +107,40 @@ export function loadForkliftSheet(): ForkliftSignSheet {
 
 export function saveForkliftSheet(sheet: ForkliftSignSheet) {
   localStorage.setItem(KEY, JSON.stringify(sheet));
+}
+
+export function loadSavedForkliftList(): ForkliftSavedPerson[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(LIST_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is ForkliftSavedPerson => {
+      if (!item || typeof item !== "object") return false;
+      const person = item as ForkliftSavedPerson;
+      return (
+        typeof person.name === "string" &&
+        person.name.trim() !== "" &&
+        typeof person.dept === "string" &&
+        typeof person.employeeId === "string"
+      );
+    });
+  } catch {
+    return [];
+  }
+}
+
+export function saveSavedForkliftList(rows: ForkliftSignRow[]) {
+  const list = rows
+    .filter((row) => row.name.trim())
+    .map((row) => ({
+      employeeId: row.employeeId,
+      name: row.name.trim(),
+      dept: row.dept,
+    }));
+  localStorage.setItem(LIST_KEY, JSON.stringify(list));
+  return list.length;
 }
 
 async function addSignatureImage(
