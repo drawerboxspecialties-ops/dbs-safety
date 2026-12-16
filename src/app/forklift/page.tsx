@@ -25,9 +25,8 @@ import {
   type ForkliftKind,
 } from "@/lib/forklift-store";
 import {
-  DRIVE_FORKLIFT_FOLDER,
   driveSafeName,
-  safetyMeetingsPath,
+  forkliftDrivePath,
   sendPdfToDrive,
 } from "@/lib/send-to-drive";
 import { formatMeetingDate } from "@/lib/meeting-record";
@@ -70,7 +69,11 @@ export default function ForkliftPage() {
     try {
       const added = await addFiles(kind, incoming);
       if (added[0]) setSelectedId(added[0].id);
-      setDriveNote("Saved on this browser.");
+      const notes: string[] = [];
+      for (const file of added) {
+        notes.push(await fileToDrive(file, active.label));
+      }
+      if (notes.length) setDriveNote(notes[notes.length - 1]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add that file.");
     } finally {
@@ -78,9 +81,31 @@ export default function ForkliftPage() {
     }
   }
 
+  async function fileToDrive(
+    file: { date: string; title: string; pdf: string },
+    kindLabel: string,
+  ) {
+    try {
+      return await sendPdfToDrive(
+        forkliftDrivePath(file.date.slice(0, 7), kindLabel),
+        `${file.date} ${driveSafeName(file.title)}.pdf`,
+        file.pdf,
+      );
+    } catch (err) {
+      return err instanceof Error
+        ? err.message
+        : "Saved here. Google Drive did not take the file.";
+    }
+  }
+
   async function saveSignInPdf(file: File) {
-    await addFiles("sign-in", [file]);
-    return "Saved on this browser.";
+    const added = await addFiles("sign-in", [file]);
+    const label =
+      FORKLIFT_KINDS.find((item) => item.id === "sign-in")?.label ||
+      "Sign-in sheets";
+    let message = "Saved on this browser.";
+    for (const item of added) message = await fileToDrive(item, label);
+    return message;
   }
 
   function shopDateISO() {
@@ -113,24 +138,7 @@ export default function ForkliftPage() {
       "Sign-in sheets";
     let message = "Saved on this browser.";
     const item = added[0];
-    if (item) {
-      try {
-        message = await sendPdfToDrive(
-          [
-            ...safetyMeetingsPath(item.date.slice(0, 7)),
-            DRIVE_FORKLIFT_FOLDER,
-            label,
-          ],
-          `${item.date} ${driveSafeName(item.title)}.pdf`,
-          item.pdf,
-        );
-      } catch (err) {
-        message =
-          err instanceof Error
-            ? err.message
-            : "Saved here. Google Drive did not take the file.";
-      }
-    }
+    if (item) message = await fileToDrive(item, label);
     return { message, pdf: item?.pdf || "" };
   }
 
@@ -174,7 +182,7 @@ export default function ForkliftPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Forklift</h1>
           <p className="text-sm text-muted-foreground">
-            Documentation, training, and sign-in stay on this browser. Upload paper sign-in when operators signed by hand — that scan is the forklift file sent to Google Drive. Separate from the monthly safety topic.
+            Documentation, training, the on-screen sign-in, and a paper sign-in go to Google Drive under DBS Safety / Forklift / year / month. Separate from the monthly safety topic.
           </p>
         </div>
         {showSignIn ? null : (

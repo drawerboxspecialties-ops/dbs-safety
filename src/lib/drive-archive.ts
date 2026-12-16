@@ -553,15 +553,24 @@ async function driveSession() {
   return { token, email };
 }
 
-/** DBS Safety / Safety Meetings / 2026 / December */
-export function safetyMeetingsPath(monthKey: string) {
+function driveYearMonth(monthKey: string) {
   const year = /^\d{4}/.test(monthKey)
     ? monthKey.slice(0, 4)
     : String(new Date().getFullYear());
   const month = /^\d{4}-\d{2}$/.test(monthKey)
     ? formatMonthName(monthKey)
     : "Undated";
-  return [DRIVE_MEETINGS_FOLDER, year, month];
+  return [year, month];
+}
+
+/** DBS Safety / Safety Meetings / 2026 / December */
+export function safetyMeetingsPath(monthKey: string) {
+  return [DRIVE_MEETINGS_FOLDER, ...driveYearMonth(monthKey)];
+}
+
+/** DBS Safety / Forklift / 2026 / December / Documentation */
+export function forkliftDrivePath(monthKey: string, kind: string) {
+  return [DRIVE_FORKLIFT_FOLDER, ...driveYearMonth(monthKey), kind];
 }
 
 async function folderUnder(token: string, parentId: string, name: string) {

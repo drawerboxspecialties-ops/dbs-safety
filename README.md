@@ -10,13 +10,13 @@ There is no set meeting day. Catch a department when you have time.
 
 Each topic has its own running sheet for the month. Signatures stay on that list until the next month starts a clean sheet.
 
-**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. **Sign-in sheet** opens an empty forklift roster: choose each employee and department from the lists, then sign. **Upload paper sign-in** files a scanned sheet when operators signed by hand and sends that scan to **DBS Safety / Safety Meetings / year / month / Forklift / Sign-in sheets**. Documentation, training, and the on-screen forklift sheet stay on this browser. It does not change the monthly safety list.
+**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. **Sign-in sheet** opens an empty forklift roster: choose each employee and department from the lists, then sign. **Upload paper sign-in** files a scanned sheet when operators signed by hand. Documentation, training, that paper sheet, and the saved on-screen sheet go to **DBS Safety / Forklift / year / month**, in a folder for that kind of file. It does not change the monthly safety list.
 
 ## Keep records for compliance
 
 The live Pages site stores work in this browser only. That is not a permanent archive.
 
-After people sign, tap **Save progress**. The signatures stay on that month in this browser. **Email PDF** or **Print** makes a copy. Google Drive receives only a safety topic file you upload, and a sign-in sheet you upload by hand:
+After people sign, tap **Save progress**. The signatures stay on that month in this browser. **Email PDF** or **Print** makes a copy. Google Drive receives a safety topic file you upload, a safety sign-in sheet you upload by hand, and forklift documentation, training, and sign-in sheets:
 
 ```
 DBS Safety/
@@ -25,9 +25,12 @@ DBS Safety/
       September/
         September 2026 PPE talk.pdf
         September 2026 PPE scanned sign-in.pdf
-        Forklift/
-          Sign-in sheets/
-            2026-09-15 Forklift scanned sign-in.pdf
+  Forklift/
+    2026/
+      September/
+        Documentation/
+        Training/
+        Sign-in sheets/
 ```
 
 Uploading the same topic file or the same scanned safety sheet again replaces that file. The first upload in a browser session may open a Google sign-in popup for the shop Gmail.
@@ -46,7 +49,7 @@ The live Pages site needs a **Web application** OAuth client ID baked into the b
    - `https://drawerboxspecialties-ops.github.io`
 4. Add the client ID to GitHub Actions secret `GOOGLE_CLIENT_ID` (the workflow sets `NEXT_PUBLIC_GOOGLE_CLIENT_ID`). For local dev, copy `.env.example` to `.env.local` and paste the same ID.
 
-Files go to **DBS Safety / Safety Meetings / year / month**. Safety Meetings is folder `11E67WkJF0_hJ8xzf694FhTmGSdShd6mK`. Do not put a client secret in this repo.
+Safety files go to **DBS Safety / Safety Meetings / year / month**. Safety Meetings is folder `11E67WkJF0_hJ8xzf694FhTmGSdShd6mK`. Forklift files go to **DBS Safety / Forklift / year / month**. Do not put a client secret in this repo.
 
 ## Run locally
 

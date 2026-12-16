@@ -3,6 +3,7 @@
 import {
   DRIVE_FORKLIFT_FOLDER,
   DRIVE_MEETINGS_FOLDER,
+  forkliftDrivePath,
   hasGoogleClientId,
   safetyMeetingsPath,
   uploadDrivePdfs,
@@ -10,7 +11,12 @@ import {
 import { packetUrl } from "@/lib/packet";
 import { readTopicFileBlob } from "@/lib/topic-files";
 
-export { DRIVE_FORKLIFT_FOLDER, DRIVE_MEETINGS_FOLDER, safetyMeetingsPath };
+export {
+  DRIVE_FORKLIFT_FOLDER,
+  DRIVE_MEETINGS_FOLDER,
+  forkliftDrivePath,
+  safetyMeetingsPath,
+};
 
 export function driveSafeName(name: string) {
   return (
