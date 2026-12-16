@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 
 export function AppNav() {
   const path = usePathname();
-  const home = path === "/";
+  const home = path === "/" || path === "";
+  const forklift = path === "/forklift" || path.startsWith("/forklift/");
 
   return (
     <nav className="flex flex-wrap items-center gap-1 text-sm">
@@ -27,6 +28,17 @@ export function AppNav() {
         )}
       >
         Safety Topic
+      </Link>
+      <Link
+        href="/forklift"
+        className={cn(
+          "rounded-full px-3 py-1.5 transition",
+          forklift
+            ? "bg-white font-medium text-[#0b1220] hover:bg-cyan-50"
+            : "text-white/70 hover:bg-white/10 hover:text-white",
+        )}
+      >
+        Forklift
       </Link>
     </nav>
   );

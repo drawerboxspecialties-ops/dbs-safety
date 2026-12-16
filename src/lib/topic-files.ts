@@ -22,6 +22,20 @@ function openDb() {
   });
 }
 
+export async function deleteTopicFileBlob(ref: string) {
+  if (!isIdbTopicFile(ref)) return;
+  const id = ref.slice(IDB_PREFIX.length);
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () =>
+      reject(tx.error || new Error("Could not delete that file."));
+  });
+  db.close();
+}
+
 export async function saveTopicFileBlob(blob: Blob, name = "talk.pdf") {
   const id =
     typeof crypto !== "undefined" && crypto.randomUUID

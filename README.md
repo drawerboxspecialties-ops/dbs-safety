@@ -10,6 +10,8 @@ There is no set meeting day. Catch a department when you have time.
 
 Each topic has its own running sheet for the month. Signatures stay on that list until the next month starts a clean sheet.
 
+**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. Those files stay on this browser and do not change the monthly safety topic or the employee list.
+
 ## Keep records for compliance
 
 The live Pages site stores work in this browser only. That is not a permanent archive.
