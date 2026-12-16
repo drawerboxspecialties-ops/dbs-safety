@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
+import { ForkliftSignIn } from "@/components/forklift-sign-in";
 import { DatePicker } from "@/components/date-picker";
 import { PageFrame } from "@/components/page-frame";
 import { PdfFrame } from "@/components/pdf-frame";
@@ -44,6 +45,7 @@ export default function ForkliftPage() {
     void preloadGoogleSignIn();
   }, []);
   const [pendingRemove, setPendingRemove] = useState("");
+  const [showSignIn, setShowSignIn] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const visible = useMemo(
@@ -92,6 +94,29 @@ export default function ForkliftPage() {
     }
   }
 
+  async function saveSignInPdf(file: File) {
+    const added = await addFiles("sign-in", [file]);
+    const label =
+      FORKLIFT_KINDS.find((item) => item.id === "sign-in")?.label ||
+      "Sign-in sheets";
+    let message = "Saved on this browser.";
+    for (const item of added) {
+      try {
+        message = await sendPdfToDrive(
+          [DRIVE_FORKLIFT_FOLDER, label],
+          `${item.date} ${driveSafeName(item.title)}.pdf`,
+          item.pdf,
+        );
+      } catch (err) {
+        message =
+          err instanceof Error
+            ? err.message
+            : "Saved here. Google Drive did not take the file.";
+      }
+    }
+    return message;
+  }
+
   async function downloadSelected() {
     if (!selected) return;
     const url = await resolveTopicFileUrl(selected.pdf);
@@ -128,14 +153,29 @@ export default function ForkliftPage() {
         }}
       />
 
-      <div className="mb-3 flex shrink-0 flex-wrap items-end justify-between gap-3">
+      <div className="mb-3 flex shrink-0 flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Forklift</h1>
           <p className="text-sm text-muted-foreground">
-            Documentation, training, and sign-in sheets. Separate from the monthly safety topic. Each upload is sent to Google Drive and kept on this browser.
+            Documentation, training, and an empty sign-in sheet. Separate from the monthly safety topic. Uploads and saved sheets go to Google Drive and stay on this browser.
           </p>
         </div>
+        {showSignIn ? null : (
+          <Button type="button" onClick={() => setShowSignIn(true)}>
+            Sign-in sheet
+          </Button>
+        )}
       </div>
+
+      {showSignIn ? (
+        <ForkliftSignIn
+          onBack={() => setShowSignIn(false)}
+          onSavePdf={saveSignInPdf}
+        />
+      ) : null}
+
+      {showSignIn ? null : (
+      <>
 
       <div className="mb-3 flex shrink-0 flex-wrap gap-2">
         {FORKLIFT_KINDS.map((item) => {
@@ -317,6 +357,8 @@ export default function ForkliftPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </>
+      )}
     </PageFrame>
   );
 }
