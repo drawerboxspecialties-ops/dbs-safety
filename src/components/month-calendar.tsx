@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   formatMonthShort,
+  monthTopics,
   yearMonths,
   type MonthKey,
 } from "@/lib/shop-data";
@@ -37,6 +38,7 @@ export function MonthCalendar({
   now,
   selected,
   schedule,
+  moreTopics = {},
   topics,
   ready,
   disabled,
@@ -52,6 +54,7 @@ export function MonthCalendar({
   now: MonthKey;
   selected: MonthKey;
   schedule: Record<MonthKey, TopicId>;
+  moreTopics?: Record<MonthKey, TopicId[]>;
   topics: Topic[];
   ready: boolean;
   disabled?: boolean;
@@ -138,8 +141,10 @@ export function MonthCalendar({
           )}
         >
           {yearMonths(year).map((key) => {
-            const topicId = schedule[key] || "";
+            const topicIds = monthTopics(schedule, moreTopics, key);
+            const topicId = topicIds[0] || "";
             const topic = topicId ? getTopic(topicId, topics) : null;
+            const extraCount = Math.max(0, topicIds.length - 1);
             const saved =
               ready && topicId ? progressForMonth(key, topicId) : null;
             const signed = saved?.signed ?? 0;
@@ -193,7 +198,11 @@ export function MonthCalendar({
                     )}
                   </div>
                   <p className="mt-1 truncate text-sm font-medium leading-snug text-foreground">
-                    {topic ? topic.shortTitle : "Choose a talk"}
+                    {topic
+                      ? extraCount
+                        ? `${topic.shortTitle} +${extraCount}`
+                        : topic.shortTitle
+                      : "Choose a talk"}
                   </p>
                   {preview ? null : (
                     <p className="mt-1 text-xs text-muted-foreground">

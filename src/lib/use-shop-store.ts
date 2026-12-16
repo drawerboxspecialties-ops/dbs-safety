@@ -81,6 +81,7 @@ export function useShopStore() {
       crew?: Employee[];
       topics?: ShopStore["topics"];
       schedule?: Record<string, TopicId>;
+      moreTopics?: ShopStore["moreTopics"];
     }) => {
       const next = await new Promise<ShopStore>((resolve) => {
         setStore((prev) => {

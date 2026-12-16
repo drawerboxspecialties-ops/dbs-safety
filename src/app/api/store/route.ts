@@ -18,12 +18,14 @@ export async function POST(request: Request) {
     crew?: Employee[];
     topics?: Topic[];
     schedule?: Record<string, TopicId>;
+    moreTopics?: Record<string, TopicId[]>;
   };
   const saved = await updateShopStore((current) => ({
     ...current,
     crew: body.crew ?? current.crew,
     topics: body.topics ?? current.topics,
     schedule: body.schedule ?? current.schedule,
+    moreTopics: body.moreTopics ?? current.moreTopics,
   }));
   return NextResponse.json({
     ...saved,

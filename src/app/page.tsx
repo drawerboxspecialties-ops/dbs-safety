@@ -22,10 +22,11 @@ import { ingestPdf, packetUrl } from "@/lib/packet";
 import {
   formatMonthName,
   formatMonthShort,
-  lockTopicToMonth,
+  addTopicToMonth,
   monthTopic,
+  monthTopics,
+  removeTopicFromMonth as dropTopicFromMonth,
   removeTopicEverywhere,
-  unlockMonth,
   yearMonths,
 } from "@/lib/shop-data";
 import { archivePdfNames } from "@/lib/sheet-pdf";
@@ -46,7 +47,8 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [driveNote, setDriveNote] = useState("");
   const [expanded, setExpanded] = useState("");
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [pickedTopic, setPickedTopic] = useState("");
   const [assignYear, setAssignYear] = useState(() =>
     new Date().getFullYear(),
   );
@@ -87,6 +89,7 @@ export default function HomePage() {
   function showMonth(topicId: string, monthKey: string) {
     if (topicId) update({ topic: topicId, month: monthKey });
     else update({ month: monthKey });
+    setPickedTopic(topicId);
     setYear(Number(monthKey.slice(0, 4)));
     setExpanded(monthKey);
   }
@@ -101,72 +104,96 @@ export default function HomePage() {
   }
 
   async function assignTopicToMonth(topicId: string, monthKey: string) {
-    const schedule = lockTopicToMonth(shop.store.schedule, monthKey, topicId);
-    if (!schedule) {
-      setError("This month already has a talk. Delete it first to choose another.");
+    const already = monthTopics(
+      shop.store.schedule,
+      shop.store.moreTopics,
+      monthKey,
+    );
+    if (already.includes(topicId)) {
+      setError("That talk is already on this month.");
+      showMonth(topicId, monthKey);
       return;
     }
+    const next = addTopicToMonth(
+      shop.store.schedule,
+      shop.store.moreTopics,
+      monthKey,
+      topicId,
+    );
     setError("");
-    await shop.save({ schedule });
+    await shop.save(next);
     showMonth(topicId, monthKey);
     const item = getTopic(topicId, catalog);
     if (item.source === "upload") void publishTalk(item, monthKey);
   }
 
-  async function removeTopicFromMonth(monthKey: string) {
-    await shop.save({ schedule: unlockMonth(shop.store.schedule, monthKey) });
+  async function removeTopicFromMonth(monthKey: string, topicId: string) {
+    const next = dropTopicFromMonth(
+      shop.store.schedule,
+      shop.store.moreTopics,
+      monthKey,
+      topicId,
+    );
+    await shop.save(next);
     setClearMonth("");
     setError("");
-    showMonth("", monthKey);
+    const left = monthTopics(next.schedule, next.moreTopics, monthKey);
+    showMonth(left[0] || "", monthKey);
   }
 
   async function removeTopicPermanently(topicId: string) {
-    const next = removeTopicEverywhere(catalog, shop.store.schedule, topicId);
+    const next = removeTopicEverywhere(
+      catalog,
+      shop.store.schedule,
+      topicId,
+      shop.store.moreTopics,
+    );
     await shop.save(next);
     setDeleteTopicId("");
     setError("");
     if (expanded) {
-      showMonth(monthTopic(next.schedule, expanded), expanded);
+      const left = monthTopics(next.schedule, next.moreTopics, expanded);
+      showMonth(left[0] || "", expanded);
     }
   }
 
-  function queueFile(file: File | undefined) {
-    if (!file) return;
+  function queueFiles(list: FileList | File[] | null | undefined) {
+    const files = Array.from(list || []).filter((file) => file.size > 0);
+    if (!files.length) return;
     setError("");
-    if (expanded && !monthTopic(shop.store.schedule, expanded)) {
-      void assignFileToMonth(expanded, file);
+    if (expanded) {
+      void assignFilesToMonth(expanded, files);
       return;
     }
-    setPendingFile(file);
+    setPendingFiles(files);
     setAssignYear(year);
   }
 
-  async function assignFileToMonth(monthKey: string, file = pendingFile) {
-    if (!file) return;
-    if (monthTopic(shop.store.schedule, monthKey)) {
-      setError("This month already has a talk. Delete it first to choose another.");
-      return;
-    }
+  async function assignFilesToMonth(monthKey: string, files = pendingFiles) {
+    if (!files.length) return;
     setBusy(true);
     setError("");
     try {
-      const created = await ingestPdf(file, catalog);
-      const schedule = lockTopicToMonth(
-        shop.store.schedule,
-        monthKey,
-        created.id,
-      );
-      if (!schedule) {
-        setError("This month already has a talk. Delete it first to choose another.");
-        return;
+      let current = shop.store;
+      let lastId = "";
+      for (const file of files) {
+        const created = await ingestPdf(file, current.topics);
+        const next = addTopicToMonth(
+          current.schedule,
+          current.moreTopics,
+          monthKey,
+          created.id,
+        );
+        current = await shop.save({
+          topics: [...current.topics, created],
+          schedule: next.schedule,
+          moreTopics: next.moreTopics,
+        });
+        lastId = created.id;
+        void publishTalk(created, monthKey);
       }
-      await shop.save({
-        topics: [...catalog, created],
-        schedule,
-      });
-      setPendingFile(null);
-      showMonth(created.id, monthKey);
-      void publishTalk(created, monthKey);
+      setPendingFiles([]);
+      if (lastId) showMonth(lastId, monthKey);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add PDF.");
     } finally {
@@ -174,9 +201,12 @@ export default function HomePage() {
     }
   }
 
-  const expandedTopicId = expanded
-    ? monthTopic(shop.store.schedule, expanded)
-    : "";
+  const monthIds = expanded
+    ? monthTopics(shop.store.schedule, shop.store.moreTopics, expanded)
+    : [];
+  const expandedTopicId = monthIds.includes(pickedTopic)
+    ? pickedTopic
+    : monthIds[0] || "";
   const expandedTopic = expandedTopicId
     ? getTopic(expandedTopicId, catalog)
     : null;
@@ -200,8 +230,9 @@ export default function HomePage() {
         type="file"
         accept="application/pdf,.pdf,image/png,image/jpeg,image/jpg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif"
         className="hidden"
+        multiple
         onChange={(e) => {
-          queueFile(e.target.files?.[0]);
+          queueFiles(e.target.files);
           e.target.value = "";
         }}
       />
@@ -213,6 +244,7 @@ export default function HomePage() {
           now={shop.monthKey}
           selected={expanded}
           schedule={shop.store.schedule}
+          moreTopics={shop.store.moreTopics}
           topics={catalog}
           ready={ready}
           disabled={busy}
@@ -227,6 +259,7 @@ export default function HomePage() {
           onSelect={(key, topicId) => expandMonth(topicId, key)}
           onDelete={(key) => {
             setExpanded(key);
+            setPickedTopic(monthTopic(shop.store.schedule, key));
             setClearMonth(key);
           }}
           preview={
@@ -234,6 +267,7 @@ export default function HomePage() {
               <div className="flex h-full min-h-0 flex-col rounded-xl border bg-white p-3 print:h-auto print:overflow-visible print:border-0 print:p-0">
                 {expandedTopic && showSheet ? (
                   <SignInSheet
+                    key={expandedTopicId}
                     embedded
                     topicId={expandedTopicId}
                     month={expanded}
@@ -245,12 +279,13 @@ export default function HomePage() {
                       <div className="min-w-0">
                         <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
                           {shop.formatMonthLabel(expanded)}
+                          {monthIds.length > 1 ? ` · ${monthIds.length} talks` : ""}
                         </p>
                         <h3 className="truncate text-base font-semibold leading-tight">
                           {expandedTopic.title}
                         </h3>
                         <p className="text-xs text-muted-foreground">
-                          Locked until you delete it
+                          On this month until you remove it
                           {caught && caught.signed > 0
                             ? ` · ${caught.signed} signed`
                             : ""}
@@ -259,12 +294,20 @@ export default function HomePage() {
                       <div className="flex flex-wrap gap-2">
                         <Button
                           type="button"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => fileRef.current?.click()}
+                        >
+                          Add a file
+                        </Button>
+                        <Button
+                          type="button"
                           variant="destructive"
                           disabled={busy}
                           onClick={() => setClearMonth(expanded)}
                         >
                           <Trash2 />
-                          Delete topic
+                          Remove this talk
                         </Button>
                         <Button
                           type="button"
@@ -282,6 +325,29 @@ export default function HomePage() {
                         />
                       </div>
                     </div>
+                    {monthIds.length > 1 ? (
+                      <div className="mb-2 flex shrink-0 flex-wrap gap-2">
+                        {monthIds.map((id) => {
+                          const item = getTopic(id, catalog);
+                          const active = id === expandedTopicId;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => showMonth(id, expanded)}
+                              className={cn(
+                                "max-w-full truncate rounded-full border px-3 py-1 text-sm",
+                                active
+                                  ? "border-cyan-400 bg-cyan-50 text-cyan-950"
+                                  : "border-transparent bg-muted/60",
+                              )}
+                            >
+                              {item.shortTitle || item.title}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
                     {packetUrl(expandedTopic.pdf) ? (
                       <PdfFrame
                         pdf={expandedTopic.pdf}
@@ -363,7 +429,7 @@ export default function HomePage() {
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragOver(false);
-                  queueFile(e.dataTransfer.files?.[0]);
+                  queueFiles(e.dataTransfer.files);
                 }}
                 className={cn(
                   "flex h-9 w-full items-center justify-center rounded-xl border-2 border-dashed px-3 text-center transition",
@@ -374,12 +440,12 @@ export default function HomePage() {
               >
                 <p>
                   <span className="font-medium">
-                    {busy ? "Saving…" : "Drop a PDF or image here"}
+                    {busy ? "Saving…" : "Drop PDFs or images here"}
                   </span>
                   {busy ? null : (
                     <span className="text-muted-foreground">
                       {" "}
-                      or tap a file, then pick the month.
+                      one or more. An open month gets them. Otherwise pick the month.
                     </span>
                   )}
                 </p>
@@ -396,18 +462,18 @@ export default function HomePage() {
       </div>
 
       <Dialog
-        open={pendingFile !== null}
+        open={pendingFiles.length > 0}
         onOpenChange={(open) => {
-          if (!open && !busy) setPendingFile(null);
+          if (!open && !busy) setPendingFiles([]);
         }}
       >
         <DialogContent className="sm:max-w-lg" showCloseButton>
           <DialogHeader>
             <DialogTitle>Which month is this for?</DialogTitle>
             <DialogDescription>
-              {pendingFile
-                ? `${pendingFile.name} — tap an empty month. Months with a talk stay locked.`
-                : "Tap an empty month. Months with a talk stay locked."}
+              {pendingFiles.length
+                ? `${pendingFiles.length === 1 ? pendingFiles[0].name : `${pendingFiles.length} files`} — tap a month. A month can hold more than one talk.`
+                : "Tap a month. A month can hold more than one talk."}
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center justify-between gap-2">
@@ -433,29 +499,31 @@ export default function HomePage() {
           </div>
           <div className="grid grid-cols-3 gap-2">
             {yearMonths(assignYear).map((key) => {
-              const takenId = monthTopic(shop.store.schedule, key);
-              const taken = takenId
-                ? getTopic(takenId, catalog)
-                : null;
+              const ids = monthTopics(
+                shop.store.schedule,
+                shop.store.moreTopics,
+                key,
+              );
+              const first = ids[0] ? getTopic(ids[0], catalog) : null;
               return (
                 <button
                   key={key}
                   type="button"
-                  disabled={busy || Boolean(taken)}
-                  onClick={() => void assignFileToMonth(key)}
+                  disabled={busy}
+                  onClick={() => void assignFilesToMonth(key)}
                   className={cn(
                     "rounded-xl border px-3 py-2.5 text-left text-sm transition",
-                    taken
-                      ? "cursor-not-allowed border-transparent bg-muted/40 text-muted-foreground"
-                      : key === shop.monthKey
-                        ? "border-cyan-400/80 bg-cyan-50/80"
-                        : "border-transparent bg-muted/60 hover:bg-muted",
+                    key === shop.monthKey
+                      ? "border-cyan-400/80 bg-cyan-50/80"
+                      : "border-transparent bg-muted/60 hover:bg-muted",
                   )}
                 >
                   <p className="font-medium">{formatMonthShort(key)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {taken
-                      ? taken.shortTitle
+                    {first
+                      ? ids.length > 1
+                        ? `${first.shortTitle} +${ids.length - 1}`
+                        : first.shortTitle
                       : key === shop.monthKey
                         ? "Now"
                         : formatMonthName(key)}
@@ -469,7 +537,7 @@ export default function HomePage() {
               type="button"
               variant="outline"
               disabled={busy}
-              onClick={() => setPendingFile(null)}
+              onClick={() => setPendingFiles([])}
             >
               Cancel
             </Button>
@@ -520,11 +588,11 @@ export default function HomePage() {
       >
         <DialogContent className="sm:max-w-md" showCloseButton>
           <DialogHeader>
-            <DialogTitle>Delete this topic from the month?</DialogTitle>
+            <DialogTitle>Remove this talk from the month?</DialogTitle>
             <DialogDescription>
               {clearMonth
-                ? `${shop.formatMonthLabel(clearMonth)} will go back to empty so you can pick another talk. Signatures stay saved if you add the same talk later.`
-                : "This month will go back to empty."}
+                ? `${getTopic(expandedTopicId, catalog).title} comes off ${shop.formatMonthLabel(clearMonth)}. Other talks on that month stay. Signatures stay saved if you add the same talk later.`
+                : "This talk comes off the month."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -539,9 +607,11 @@ export default function HomePage() {
               type="button"
               variant="destructive"
               disabled={busy}
-              onClick={() => void removeTopicFromMonth(clearMonth)}
+              onClick={() =>
+                void removeTopicFromMonth(clearMonth, expandedTopicId)
+              }
             >
-              Delete topic
+              Remove this talk
             </Button>
           </DialogFooter>
         </DialogContent>
