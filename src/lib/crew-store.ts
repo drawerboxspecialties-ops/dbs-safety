@@ -10,6 +10,7 @@ import {
 
 const KEY = "dbs-safety-crew";
 const VERSION_KEY = "dbs-safety-crew-version";
+let publishingDirectory = false;
 
 export const REMOVE_PASSWORD = "Dbs92867";
 
@@ -40,6 +41,7 @@ export function loadCrew(): Employee[] {
       const seed = cloneSeed();
       saveCrew(seed);
       localStorage.setItem(VERSION_KEY, CREW_DIRECTORY_VERSION);
+      publishingDirectory = true;
       return seed;
     }
     const raw = localStorage.getItem(KEY);
@@ -118,6 +120,18 @@ export function useCrew() {
     let cancelled = false;
     const local = loadCrew();
     setEmployees(local);
+    // A new directory replaces the crew saved on the server. Merging would
+    // put removed people, such as Trucking, back because that list is longer.
+    // The flag stays set if another hook already loaded the new directory
+    // in this same page load, including React running the effect twice.
+    if (publishingDirectory) {
+      publishingDirectory = true;
+      persistDefaultCrew(local);
+      setReady(true);
+      return () => {
+        cancelled = true;
+      };
+    }
     const hadLocal = Boolean(window.localStorage.getItem(KEY));
     fetch("/api/store")
       .then((res) => (res.ok ? res.json() : null))

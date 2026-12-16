@@ -52,7 +52,7 @@ export const DEPT_ORDER = [
 ] as const;
 
 /** Bump when the payroll directory replaces a list already saved in the browser. */
-export const CREW_DIRECTORY_VERSION = "2026-12-15";
+export const CREW_DIRECTORY_VERSION = "2026-12-15-2";
 
 const SEED: { name: string; department: string }[] = [
   { name: "AGUILAR VILLANUEVA, MIGUEL", department: "Rough Mill" },
@@ -99,9 +99,6 @@ const SEED: { name: string; department: string }[] = [
   { name: "CARRENO TRUJILLO, DANIEL", department: "Shipping" },
   { name: "ELIZARRARAZ, JOSE R", department: "Shipping" },
   { name: "VILLAGOMEZ JUAREZ, BRYAN", department: "Shipping" },
-  { name: "CEJA, RODOLFO S", department: "Trucking" },
-  { name: "GARCIA, ROBERTO", department: "Trucking" },
-  { name: "SOPONRATH, JAMIE R", department: "Trucking" },
   { name: "MAGDALENO DIAZ, CRISTIAN", department: "Maintenance" },
   { name: "VORN, TONY", department: "Maintenance" },
   { name: "FLORES GUZMAN, PASCUAL", department: "Production Supervisors" },
