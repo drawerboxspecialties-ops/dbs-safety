@@ -21,9 +21,8 @@ import {
   markMonthEmailed,
   monthsDueForEmail,
   monthsWithSafetyRecords,
-  previousMonthKey,
+  monthToSendAutomatically,
   savedEmailTo,
-  shopMonthKey,
 } from "@/lib/month-email";
 import { useShopStore } from "@/lib/use-shop-store";
 
@@ -50,11 +49,9 @@ export function MonthEndEmail() {
 
   function nextDue(sent = loadEmailedMonths()) {
     const later = sessionStorage.getItem(LATER_KEY) || "";
-    return monthsDueForEmail(
-      shopMonthKey(),
-      sent,
-      monthsWithSafetyRecords(shop.store),
-    ).find((key) => key !== later);
+    return monthsDueForEmail(sent, monthsWithSafetyRecords(shop.store)).find(
+      (key) => key !== later,
+    );
   }
 
   function showPacket(key: string) {
@@ -82,7 +79,7 @@ export function MonthEndEmail() {
     const sent = loadEmailedMonths();
     const later = sessionStorage.getItem(LATER_KEY) || "";
     setDueMonths(
-      monthsDueForEmail(shopMonthKey(), sent, monthsWithSafetyRecords(shop.store)).filter(
+      monthsDueForEmail(sent, monthsWithSafetyRecords(shop.store)).filter(
         (key) => key !== later,
       ),
     );
@@ -90,7 +87,7 @@ export function MonthEndEmail() {
 
   useEffect(() => {
     if (!shop.ready || autoSent.current) return;
-    const prev = previousMonthKey();
+    const prev = monthToSendAutomatically();
     const address = savedEmailTo();
     if (!address || !gmailReadyToSend()) return;
     if (loadEmailedMonths().includes(prev)) return;
@@ -155,7 +152,7 @@ export function MonthEndEmail() {
   const banner =
     !month && dueMonths.length ? (
       <div className="print:hidden fixed bottom-4 left-1/2 z-40 flex w-[min(40rem,calc(100%-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-2 shadow-lg">
-        <p className="text-sm">Send a finished month from your Gmail. Topics and the uploaded sign-in sheet are attached.</p>
+        <p className="text-sm">A month is ready to email from your Gmail. Topics and the uploaded sign-in sheet are attached.</p>
         {dueMonths.map((key) => (
           <Button key={key} type="button" size="sm" variant="outline" onClick={() => showPacket(key)}>
             {new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString(
@@ -189,7 +186,7 @@ export function MonthEndEmail() {
         <DialogHeader>
           <DialogTitle>Email {label}</DialogTitle>
           <DialogDescription>
-            This sends from the Gmail account you sign in with. It includes every topic filed on {label} and each uploaded sign-in sheet. The first send asks Google for permission to send mail.
+            This sends from the Gmail account you sign in with. It includes every topic filed on {label} and each uploaded sign-in sheet. On the day before the month ends it sends on its own when that Gmail is signed in. The first send asks Google for permission to send mail.
           </DialogDescription>
         </DialogHeader>
         {topics.length ? (

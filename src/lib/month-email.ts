@@ -22,13 +22,36 @@ export function previousMonthKey(current = shopMonthKey()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
-export function shopMonthKey(now = new Date()) {
-  const formatted = new Intl.DateTimeFormat("en-CA", {
+export function shopDateISO(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Los_Angeles",
     year: "numeric",
     month: "2-digit",
+    day: "2-digit",
   }).format(now);
-  return formatted.slice(0, 7);
+}
+
+export function shopMonthKey(now = new Date()) {
+  return shopDateISO(now).slice(0, 7);
+}
+
+/** The day before the last day of that month, as YYYY-MM-DD. */
+export function monthSendDate(monthKey: string) {
+  const [year, month] = monthKey.split("-").map(Number);
+  const last = new Date(year, month, 0).getDate();
+  return `${monthKey}-${String(last - 1).padStart(2, "0")}`;
+}
+
+export function monthReadyToEmail(monthKey: string, today = shopDateISO()) {
+  return /^\d{4}-\d{2}$/.test(monthKey) && monthSendDate(monthKey) <= today;
+}
+
+/** Current month once its send day has arrived, otherwise the month before. */
+export function monthToSendAutomatically(now = new Date()) {
+  const today = shopDateISO(now);
+  const current = today.slice(0, 7);
+  if (today >= monthSendDate(current)) return current;
+  return previousMonthKey(current);
 }
 
 export function loadEmailedMonths(): string[] {
@@ -54,14 +77,15 @@ export function markMonthEmailed(month: string) {
   return next;
 }
 
-/** Finished months that still need the end-of-month email, oldest first. */
+/** Months whose send day has arrived and that still need the email, oldest first. */
 export function monthsDueForEmail(
-  currentKey: string,
   sent: string[],
   candidates: string[],
+  now = new Date(),
 ) {
+  const today = shopDateISO(now);
   return [...new Set(candidates)]
-    .filter((key) => /^\d{4}-\d{2}$/.test(key) && key < currentKey && !sent.includes(key))
+    .filter((key) => monthReadyToEmail(key, today) && !sent.includes(key))
     .sort();
 }
 
@@ -152,7 +176,7 @@ export async function buildMonthEmail(store: ShopStore, month: string) {
       ? "The topic material and any uploaded sign-in sheet are attached."
       : "No topic file or scanned sign-in was available to attach.",
     "",
-    "Prepared by DBS Safety at the end of the month.",
+    "Prepared by DBS Safety.",
   ].join("\n");
 
   return {
