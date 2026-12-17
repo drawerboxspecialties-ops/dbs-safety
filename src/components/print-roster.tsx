@@ -21,7 +21,7 @@ const OTHER = "Other…";
 
 /** Letter height minus the 0.35in page margins, with a little slack so a row never spills. */
 const PAGE_IN = 10.2;
-const HEADER_IN = 0.78;
+const HEADER_IN = 1.05;
 const THEAD_IN = 0.24;
 const CERT_IN = 1.02;
 const SLACK_IN = 0.36;
@@ -71,20 +71,38 @@ export function paginateRoster(count: number): PageSlice[] {
     return [{ start: 0, count: safeCount, rowIn: ROW_IN, cert: true }];
   }
 
-  const pages: PageSlice[] = [];
-  let index = 0;
-  while (safeCount - index > perLast && pages.length < 12) {
-    const take = Math.min(perFull, safeCount - index - 1);
-    pages.push({ start: index, count: take, rowIn: ROW_IN, cert: false });
-    index += take;
+  let pageCount = 2;
+  while ((pageCount - 1) * perFull + perLast < safeCount && pageCount < 12) pageCount += 1;
+
+  const capacities = Array.from({ length: pageCount }, (_, index) =>
+    index === pageCount - 1 ? perLast : perFull,
+  );
+  const capacitySum = capacities.reduce((sum, cap) => sum + cap, 0);
+  const counts = capacities.map((cap) =>
+    Math.min(cap, Math.floor((safeCount * cap) / capacitySum)),
+  );
+  let assigned = counts.reduce((sum, n) => sum + n, 0);
+  let cursor = 0;
+  while (assigned < safeCount && cursor < pageCount * safeCount) {
+    const index = cursor % pageCount;
+    if (counts[index] < capacities[index]) {
+      counts[index] += 1;
+      assigned += 1;
+    }
+    cursor += 1;
   }
-  pages.push({
-    start: index,
-    count: safeCount - index,
-    rowIn: ROW_IN,
-    cert: true,
+
+  let start = 0;
+  return counts.map((count, index) => {
+    const page = {
+      start,
+      count,
+      rowIn: ROW_IN,
+      cert: index === pageCount - 1,
+    };
+    start += count;
+    return page;
   });
-  return pages;
 }
 
 function loadPrefs(): RosterPrefs {
@@ -488,14 +506,15 @@ function RosterPage({
     <article
       className="roster-page osha-sheet box-border rounded-2xl border bg-white p-3 print:rounded-none print:border-0 print:p-0 print:shadow-none"
     >
-      <header className="roster-head flex flex-col justify-between gap-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[11pt] font-bold leading-none">{EMPLOYER}</p>
-          <p className="text-[9pt] leading-none">
-            Training sign-in · page {pageNumber} of {pageCount}
+      <header className="roster-head">
+        <div className="text-center">
+          <p className="text-[14pt] font-bold leading-none tracking-[0.04em]">{EMPLOYER}</p>
+          <p className="mt-1 text-[11pt] leading-none">Safety Meeting/Training sign-in</p>
+          <p className="mt-1 text-[8pt] leading-none">
+            Page {pageNumber} of {pageCount}
           </p>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="mt-1 grid grid-cols-3 gap-2 border-t border-black pt-1">
           <Field label="Date" printValue={printedDate}>
             <Input
               type="date"
