@@ -635,6 +635,77 @@ function driveYearMonth(monthKey: string) {
   return [year, month];
 }
 
+function isSafetyPacketFile(name: string) {
+  const lower = name.toLowerCase();
+  if (!lower.endsWith(".pdf")) return false;
+  if (lower.endsWith("scanned sign-in.pdf")) return true;
+  if (lower.endsWith("sign-in.pdf")) return false;
+  return true;
+}
+
+async function listPdfChildren(token: string, folderId: string) {
+  const found: DriveFile[] = [];
+  let pageToken = "";
+  do {
+    const params = new URLSearchParams({
+      q: `'${folderId}' in parents and trashed=false and mimeType='application/pdf'`,
+      spaces: "drive",
+      fields: "nextPageToken,files(id,name)",
+      pageSize: "100",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+    const data = await driveJson<{
+      files?: DriveFile[];
+      nextPageToken?: string;
+    }>(token, `https://www.googleapis.com/drive/v3/files?${params}`);
+    found.push(...(data.files || []));
+    pageToken = data.nextPageToken || "";
+  } while (pageToken);
+  return found;
+}
+
+async function downloadDrivePdf(token: string, id: string) {
+  const res = await fetch(
+    withDriveFlags(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`),
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) throw new Error("Could not read a topic file from Google Drive.");
+  return res.blob();
+}
+
+/** Topic files and scanned sign-ins saved for this month in Drive. */
+export async function listSafetyMonthPdfs(monthKey: string, allowPrompt = false) {
+  if (!hasGoogleClientId()) return [];
+  if (!allowPrompt && !hasGoogleSession()) return [];
+  const token = await accessToken(false);
+  const meetingsId = await meetingsFolderId(token);
+  const [year, monthName] = driveYearMonth(monthKey);
+  const chosen = new Map<string, DriveFile>();
+  const add = (files: DriveFile[]) => {
+    for (const file of files) {
+      if (!isSafetyPacketFile(file.name) || chosen.has(file.name)) continue;
+      chosen.set(file.name, file);
+    }
+  };
+
+  const yearId = await findFolder(token, year, meetingsId);
+  if (yearId) {
+    const monthId = await findFolder(token, monthName, yearId);
+    if (monthId) add(await listPdfChildren(token, monthId));
+  }
+  const flat = await listPdfChildren(token, meetingsId);
+  add(flat.filter((file) => file.name.includes(`${monthName} ${year}`)));
+
+  const packets: { filename: string; pdf: Blob }[] = [];
+  for (const file of chosen.values()) {
+    packets.push({
+      filename: file.name,
+      pdf: await downloadDrivePdf(token, file.id),
+    });
+  }
+  return packets;
+}
+
 /** DBS Safety / Safety Meetings / 2026 / December */
 export function safetyMeetingsPath(monthKey: string) {
   return [DRIVE_MEETINGS_FOLDER, ...driveYearMonth(monthKey)];

@@ -1,4 +1,9 @@
-import { hasGoogleClientId, hasGoogleSession, sendGmailMessage } from "@/lib/drive-archive";
+import {
+  hasGoogleClientId,
+  hasGoogleSession,
+  listSafetyMonthPdfs,
+  sendGmailMessage,
+} from "@/lib/drive-archive";
 import {
   blobFromUrl,
   buildEmailDraft,
@@ -122,7 +127,27 @@ async function blobForPdf(pdf: string) {
   }
 }
 
-export async function buildMonthEmail(store: ShopStore, month: string) {
+function uniqueFilename(name: string, used: Set<string>) {
+  const clean = name.replace(/["\r\n]/g, " ").trim() || "attachment.pdf";
+  if (!used.has(clean)) {
+    used.add(clean);
+    return clean;
+  }
+  const dot = clean.lastIndexOf(".");
+  const stem = dot > 0 ? clean.slice(0, dot) : clean;
+  const ext = dot > 0 ? clean.slice(dot) : "";
+  let n = 2;
+  while (used.has(`${stem} (${n})${ext}`)) n += 1;
+  const next = `${stem} (${n})${ext}`;
+  used.add(next);
+  return next;
+}
+
+export async function buildMonthEmail(
+  store: ShopStore,
+  month: string,
+  opts?: { allowPrompt?: boolean },
+) {
   const scans = scannedSheetsInMonth(month);
   const topicIds = [
     ...new Set([
@@ -135,6 +160,7 @@ export async function buildMonthEmail(store: ShopStore, month: string) {
     : month;
   const topicLines: string[] = [];
   const attachments: { filename: string; pdf: Blob }[] = [];
+  const usedNames = new Set<string>();
 
   for (const id of topicIds) {
     const topic = store.topics.find((item) => item.id === id);
@@ -149,7 +175,7 @@ export async function buildMonthEmail(store: ShopStore, month: string) {
       const talk = await blobForPdf(topic.pdf);
       if (talk) {
         attachments.push({
-          filename: archivePdfNames(named, month).talk,
+          filename: uniqueFilename(archivePdfNames(named, month).talk, usedNames),
           pdf: talk,
         });
       }
@@ -159,11 +185,24 @@ export async function buildMonthEmail(store: ShopStore, month: string) {
       const paper = await blobForPdf(scan.pdf);
       if (paper) {
         attachments.push({
-          filename: archivePdfNames(named, month).scanned,
+          filename: uniqueFilename(archivePdfNames(named, month).scanned, usedNames),
           pdf: paper,
         });
       }
     }
+  }
+
+  try {
+    const driveFiles = await listSafetyMonthPdfs(month, Boolean(opts?.allowPrompt));
+    for (const file of driveFiles) {
+      if (usedNames.has(file.filename)) continue;
+      attachments.push({
+        filename: uniqueFilename(file.filename, usedNames),
+        pdf: file.pdf,
+      });
+    }
+  } catch {
+    /* keep the files already on this browser */
   }
 
   const body = [
@@ -173,7 +212,7 @@ export async function buildMonthEmail(store: ShopStore, month: string) {
     ...topicLines.map((line) => `- ${line}`),
     "",
     attachments.length
-      ? "The topic material and any uploaded sign-in sheet are attached."
+      ? "Every topic file for this month and the uploaded sign-in sheet are attached."
       : "No topic file or scanned sign-in was available to attach.",
     "",
     "Prepared by DBS Safety.",
@@ -194,7 +233,7 @@ export async function deliverMonthEmail(
   to: string,
   allowPrompt = true,
 ) {
-  const packet = await buildMonthEmail(store, month);
+  const packet = await buildMonthEmail(store, month, { allowPrompt });
   if (!packet.attachments.length) {
     throw new Error(
       `Nothing to attach for ${packet.label}. Add the topic file or the scanned sign-in first.`,
