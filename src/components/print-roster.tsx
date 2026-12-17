@@ -49,6 +49,7 @@ type RosterPrefs = {
   blankRows: number;
   trainer: string;
   trainerTitle: string;
+  certDate: string;
 };
 
 function shopDateISO() {
@@ -128,7 +129,7 @@ export function paginateRoster(count: number): PageSlice[] {
 }
 
 function loadPrefs(): RosterPrefs {
-  const fallback = { blankRows: BLANK_ROWS, trainer: "", trainerTitle: "" };
+  const fallback = { blankRows: BLANK_ROWS, trainer: "", trainerTitle: "", certDate: "" };
   if (typeof window === "undefined") return fallback;
   try {
     const raw = localStorage.getItem(PREFS_KEY);
@@ -141,6 +142,7 @@ function loadPrefs(): RosterPrefs {
         : BLANK_ROWS,
       trainer: String(parsed.trainer ?? ""),
       trainerTitle: String(parsed.trainerTitle ?? ""),
+      certDate: String(parsed.certDate ?? ""),
     };
   } catch {
     return fallback;
@@ -163,6 +165,7 @@ export function PrintRoster({
   const [topic, setTopic] = useState(title);
   const [trainer, setTrainer] = useState("");
   const [trainerTitle, setTrainerTitle] = useState("");
+  const [certDate, setCertDate] = useState("");
   const [blankRows, setBlankRows] = useState(BLANK_ROWS);
   const [note, setNote] = useState("");
   const [adding, setAdding] = useState(false);
@@ -179,6 +182,7 @@ export function PrintRoster({
     setBlankRows(prefs.blankRows);
     setTrainer(prefs.trainer);
     setTrainerTitle(prefs.trainerTitle);
+    setCertDate(prefs.certDate);
   }, []);
 
   useEffect(() => {
@@ -226,6 +230,7 @@ export function PrintRoster({
       blankRows: next.blankRows ?? blankRows,
       trainer: next.trainer ?? trainer,
       trainerTitle: next.trainerTitle ?? trainerTitle,
+      certDate: next.certDate ?? certDate,
     });
   }
 
@@ -347,6 +352,7 @@ export function PrintRoster({
             topic={topic}
             trainer={trainer}
             trainerTitle={trainerTitle}
+            certDate={certDate}
             onDate={setDate}
             onTopic={setTopic}
             onTrainer={(value) => {
@@ -356,6 +362,10 @@ export function PrintRoster({
             onTrainerTitle={(value) => {
               setTrainerTitle(value);
               remember({ trainerTitle: value });
+            }}
+            onCertDate={(value) => {
+              setCertDate(value);
+              remember({ certDate: value });
             }}
             onRemove={(id) => {
               const person = employees.find((item) => item.id === id);
@@ -505,10 +515,12 @@ function RosterPage({
   topic,
   trainer,
   trainerTitle,
+  certDate,
   onDate,
   onTopic,
   onTrainer,
   onTrainerTitle,
+  onCertDate,
   onRemove,
   onRemoveBlank,
 }: {
@@ -520,10 +532,12 @@ function RosterPage({
   topic: string;
   trainer: string;
   trainerTitle: string;
+  certDate: string;
   onDate: (value: string) => void;
   onTopic: (value: string) => void;
   onTrainer: (value: string) => void;
   onTrainerTitle: (value: string) => void;
+  onCertDate: (value: string) => void;
   onRemove: (id: string) => void;
   onRemoveBlank: () => void;
 }) {
@@ -631,12 +645,17 @@ function RosterPage({
         >
           <h3 className="roster-label">Trainer certification</h3>
           <p className="mt-1 text-[8pt] leading-snug">{TRAINER_CERT}</p>
-          <div className="mt-1 grid grid-cols-2 gap-3">
-            <div>
-              <p className="roster-label">Trainer signature</p>
-              <div className="mt-3 border-b border-black" />
-            </div>
-            <Field label="Title" printValue={trainerTitle || " "}>
+          <div className="mt-1 grid grid-cols-3 gap-3">
+            <p className="roster-label">Trainer signature</p>
+            <Field label="Date" printValue={certDate} write>
+              <Input
+                value={certDate}
+                onChange={(event) => onCertDate(event.target.value)}
+                placeholder="Write the date"
+                className="h-7 text-xs"
+              />
+            </Field>
+            <Field label="Title" printValue={trainerTitle}>
               <Input
                 value={trainerTitle}
                 onChange={(event) => onTrainerTitle(event.target.value)}
@@ -656,17 +675,27 @@ function RosterPage({
 function Field({
   label,
   printValue,
+  write = false,
   children,
 }: {
   label: string;
   printValue: string;
+  write?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="min-w-0">
       <p className="roster-label">{label}</p>
       <div className="print:hidden mt-0.5">{children}</div>
-      <p className="roster-value mt-0.5 hidden truncate leading-none print:block">{printValue}</p>
+      <p
+        className={
+          write
+            ? "roster-value mt-1 hidden border-b border-black leading-none print:block"
+            : "roster-value mt-0.5 hidden truncate leading-none print:block"
+        }
+      >
+        {printValue || "\u00a0"}
+      </p>
     </div>
   );
 }
