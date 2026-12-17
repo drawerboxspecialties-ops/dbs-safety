@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,15 +19,16 @@ import { EMPLOYER, TRAINER_CERT, formatMeetingDate } from "@/lib/meeting-record"
 const PREFS_KEY = "dbs-safety-print-roster";
 const OTHER = "Other…";
 
-/** Letter height minus the 0.35in page margins, with a little slack so a row never spills. */
-const PAGE_IN = 10.2;
-const HEADER_IN = 0.96;
-const THEAD_IN = 0.26;
-const FOOTER_IN = 0.24;
-const CERT_IN = 1.02;
-const SLACK_IN = 0.22;
-/** Every signature row is this tall, on every page. */
-const ROW_IN = 0.5;
+/** Letter height minus the 0.28in page margins, with slack so a row never spills. */
+const PAGE_IN = 10.36;
+const HEADER_IN = 0.94;
+const THEAD_IN = 0.22;
+const FOOTER_IN = 0.18;
+const CERT_IN = 0.78;
+const SLACK_IN = 0.08;
+/** Tallest signature line when the list is short. Two full sheets use a shorter line. */
+const MAX_ROW_IN = 0.42;
+const MIN_ROW_IN = 0.26;
 
 type RosterRow = {
   id: string;
@@ -65,47 +66,65 @@ function bodyInches(withCert: boolean) {
   );
 }
 
-export function paginateRoster(count: number): PageSlice[] {
-  const perFull = Math.max(1, Math.floor(bodyInches(false) / ROW_IN));
-  const perLast = Math.max(1, Math.floor(bodyInches(true) / ROW_IN));
-  const safeCount = Math.max(0, count);
+function capacity(row: number, pages: number) {
+  const perFull = Math.floor(bodyInches(false) / row);
+  const perLast = Math.floor(bodyInches(true) / row);
+  if (pages <= 1) return Math.max(0, perLast);
+  return Math.max(0, perFull) * (pages - 1) + Math.max(0, perLast);
+}
 
-  if (safeCount <= perLast) {
-    return [{ start: 0, count: safeCount, rowIn: ROW_IN, cert: true }];
+function tallestRow(count: number, pages: number) {
+  if (capacity(MIN_ROW_IN, pages) < count) return null;
+  let low = MIN_ROW_IN;
+  let high = MAX_ROW_IN;
+  for (let step = 0; step < 28; step += 1) {
+    const mid = (low + high) / 2;
+    if (capacity(mid, pages) >= count) low = mid;
+    else high = mid;
   }
+  return low;
+}
 
-  let pageCount = 2;
-  while ((pageCount - 1) * perFull + perLast < safeCount && pageCount < 12) pageCount += 1;
-
+function slicesFor(count: number, row: number, pageCount: number): PageSlice[] {
+  const perFull = Math.max(1, Math.floor(bodyInches(false) / row));
+  const perLast = Math.max(1, Math.floor(bodyInches(true) / row));
   const capacities = Array.from({ length: pageCount }, (_, index) =>
     index === pageCount - 1 ? perLast : perFull,
   );
-  const capacitySum = capacities.reduce((sum, cap) => sum + cap, 0);
-  const counts = capacities.map((cap) =>
-    Math.min(cap, Math.floor((safeCount * cap) / capacitySum)),
-  );
-  let assigned = counts.reduce((sum, n) => sum + n, 0);
-  let cursor = 0;
-  while (assigned < safeCount && cursor < pageCount * safeCount) {
-    const index = cursor % pageCount;
-    if (counts[index] < capacities[index]) {
-      counts[index] += 1;
-      assigned += 1;
-    }
-    cursor += 1;
+  const counts: number[] = [];
+  let left = count;
+  for (const cap of capacities) {
+    const take = Math.min(cap, left);
+    counts.push(take);
+    left -= take;
+  }
+  let start = 0;
+  return counts
+    .map((n, index) => {
+      const page = { start, count: n, rowIn: row, cert: index === counts.length - 1 };
+      start += n;
+      return page;
+    })
+    .filter((page, _index, all) => page.count > 0 || all.length === 1);
+}
+
+export function paginateRoster(count: number): PageSlice[] {
+  const safeCount = Math.max(0, count);
+  if (safeCount === 0) {
+    return [{ start: 0, count: 0, rowIn: MAX_ROW_IN, cert: true }];
   }
 
-  let start = 0;
-  return counts.map((count, index) => {
-    const page = {
-      start,
-      count,
-      rowIn: ROW_IN,
-      cert: index === pageCount - 1,
-    };
-    start += count;
-    return page;
-  });
+  const onePage = tallestRow(safeCount, 1);
+  if (onePage) return slicesFor(safeCount, onePage, 1);
+
+  const twoPages = tallestRow(safeCount, 2);
+  if (twoPages) return slicesFor(safeCount, twoPages, 2);
+
+  const perFull = Math.max(1, Math.floor(bodyInches(false) / MIN_ROW_IN));
+  const perLast = Math.max(1, Math.floor(bodyInches(true) / MIN_ROW_IN));
+  let pageCount = 3;
+  while ((pageCount - 1) * perFull + perLast < safeCount && pageCount < 12) pageCount += 1;
+  return slicesFor(safeCount, MIN_ROW_IN, pageCount);
 }
 
 function loadPrefs(): RosterPrefs {
@@ -507,13 +526,21 @@ function RosterPage({
 
   return (
     <article
-      className="roster-page osha-sheet box-border flex min-h-[10.2in] flex-col rounded-2xl border bg-white p-3 print:rounded-none print:border-0 print:p-0 print:shadow-none"
-      style={{ ["--roster-row" as string]: `${ROW_IN}in` }}
+      className="roster-page osha-sheet box-border flex flex-col rounded-2xl border bg-white p-3 print:rounded-none print:border-0 print:p-0 print:shadow-none"
+      style={
+        {
+          minHeight: `${PAGE_IN}in`,
+          "--roster-page": `${PAGE_IN}in`,
+          "--roster-head": `${HEADER_IN}in`,
+          "--roster-cert": `${CERT_IN}in`,
+          "--roster-row": `${page.rowIn}in`,
+        } as CSSProperties
+      }
     >
       <header className="roster-head">
         <div className="text-center">
-          <p className="text-[14pt] font-bold leading-none tracking-[0.04em]">{EMPLOYER}</p>
-          <p className="mt-1 text-[11pt] leading-none">Safety Meeting/Training sign-in</p>
+          <p className="text-[13pt] font-bold leading-none tracking-[0.04em]">{EMPLOYER}</p>
+          <p className="mt-0.5 text-[10pt] leading-none">Safety Meeting/Training sign-in</p>
         </div>
         <div className="mt-1 grid grid-cols-3 gap-2 border-t border-black pt-1">
           <Field label="Date" printValue={printedDate}>
@@ -602,7 +629,6 @@ function RosterPage({
       {page.cert ? (
         <section
           className="trainer-cert box-border border-2 border-black px-2 py-1"
-          style={{ height: `${CERT_IN}in`, marginTop: "0.06in" }}
         >
           <h3 className="text-[9pt] font-bold uppercase leading-none">Trainer certification</h3>
           <p className="mt-1 text-[8pt] leading-tight">{TRAINER_CERT}</p>

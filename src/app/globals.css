@@ -176,7 +176,7 @@
 @media print {
   @page {
     size: letter;
-    margin: 0.35in;
+    margin: 0.28in;
   }
   html,
   body,
@@ -264,8 +264,8 @@
     display: flex !important;
     flex-direction: column !important;
     width: 100% !important;
-    height: 10.2in !important;
-    max-height: 10.2in !important;
+    height: var(--roster-page) !important;
+    max-height: var(--roster-page) !important;
     overflow: hidden !important;
     break-after: page;
     page-break-after: always;
@@ -279,7 +279,7 @@
     page-break-after: auto;
   }
   article.roster-page .roster-head {
-    height: 0.96in !important;
+    height: var(--roster-head) !important;
     overflow: hidden !important;
   }
   article.roster-page .roster-foot {
@@ -305,9 +305,9 @@
   }
   article.roster-page .trainer-cert {
     box-sizing: border-box !important;
-    height: 1.02in !important;
-    margin-top: 0.06in !important;
-    padding: 0.04in 0.08in !important;
+    height: var(--roster-cert) !important;
+    margin-top: 0 !important;
+    padding: 0.03in 0.08in !important;
     overflow: hidden !important;
   }
   article.roster-page .trainer-cert p {
