@@ -21,12 +21,13 @@ const OTHER = "Other…";
 
 /** Letter height minus the 0.35in page margins, with a little slack so a row never spills. */
 const PAGE_IN = 10.2;
-const HEADER_IN = 1.05;
-const THEAD_IN = 0.24;
+const HEADER_IN = 0.96;
+const THEAD_IN = 0.26;
+const FOOTER_IN = 0.24;
 const CERT_IN = 1.02;
-const SLACK_IN = 0.36;
-/** Every employee row uses this height, on every page. */
-const ROW_IN = 0.32;
+const SLACK_IN = 0.22;
+/** Every signature row is this tall, on every page. */
+const ROW_IN = 0.5;
 
 type RosterRow = {
   id: string;
@@ -59,7 +60,9 @@ function shopDateISO() {
 }
 
 function bodyInches(withCert: boolean) {
-  return PAGE_IN - HEADER_IN - THEAD_IN - SLACK_IN - (withCert ? CERT_IN : 0);
+  return (
+    PAGE_IN - HEADER_IN - THEAD_IN - FOOTER_IN - SLACK_IN - (withCert ? CERT_IN : 0)
+  );
 }
 
 export function paginateRoster(count: number): PageSlice[] {
@@ -504,15 +507,13 @@ function RosterPage({
 
   return (
     <article
-      className="roster-page osha-sheet box-border rounded-2xl border bg-white p-3 print:rounded-none print:border-0 print:p-0 print:shadow-none"
+      className="roster-page osha-sheet box-border flex min-h-[10.2in] flex-col rounded-2xl border bg-white p-3 print:rounded-none print:border-0 print:p-0 print:shadow-none"
+      style={{ ["--roster-row" as string]: `${ROW_IN}in` }}
     >
       <header className="roster-head">
         <div className="text-center">
           <p className="text-[14pt] font-bold leading-none tracking-[0.04em]">{EMPLOYER}</p>
           <p className="mt-1 text-[11pt] leading-none">Safety Meeting/Training sign-in</p>
-          <p className="mt-1 text-[8pt] leading-none">
-            Page {pageNumber} of {pageCount}
-          </p>
         </div>
         <div className="mt-1 grid grid-cols-3 gap-2 border-t border-black pt-1">
           <Field label="Date" printValue={printedDate}>
@@ -541,16 +542,22 @@ function RosterPage({
       </header>
 
       <table className="w-full table-fixed border-collapse border border-black text-left">
+        <colgroup>
+          <col style={{ width: "0.42in" }} />
+          <col style={{ width: "2.45in" }} />
+          <col style={{ width: "1.65in" }} />
+          <col />
+        </colgroup>
         <thead>
           <tr style={{ height: `${THEAD_IN}in` }}>
-            <th className="w-8 border border-black px-1 text-center text-[8pt] font-bold">No.</th>
+            <th className="border border-black px-1 text-center text-[8pt] font-bold">No.</th>
             <th className="border border-black px-1 text-center text-[8pt] font-bold">
               Employee name
             </th>
-            <th className="w-28 border border-black px-1 text-center text-[8pt] font-bold">
+            <th className="border border-black px-1 text-center text-[8pt] font-bold">
               Department
             </th>
-            <th className="w-36 border border-black px-1 text-center text-[8pt] font-bold">
+            <th className="border border-black px-1 text-center text-[8pt] font-bold">
               Employee signature
             </th>
           </tr>
@@ -614,6 +621,9 @@ function RosterPage({
           </div>
         </section>
       ) : null}
+      <p className="roster-foot mt-auto pt-1 text-center text-[9pt] leading-none">
+        Page {pageNumber} of {pageCount}
+      </p>
     </article>
   );
 }

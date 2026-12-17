@@ -159,14 +159,14 @@
 }
 
 .roster-page tbody tr {
-  height: 0.32in;
+  height: var(--roster-row);
 }
 
 .roster-page tbody td {
-  height: 0.32in;
-  max-height: 0.32in;
+  height: var(--roster-row);
+  max-height: var(--roster-row);
   padding: 0 4px;
-  line-height: 0.32in;
+  line-height: var(--roster-row);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -261,6 +261,8 @@
 
   /* Each roster page is one letter sheet. Nothing spills onto a blank page. */
   article.roster-page {
+    display: flex !important;
+    flex-direction: column !important;
     width: 100% !important;
     height: 10.2in !important;
     max-height: 10.2in !important;
@@ -277,17 +279,23 @@
     page-break-after: auto;
   }
   article.roster-page .roster-head {
-    height: 1.05in !important;
+    height: 0.96in !important;
     overflow: hidden !important;
+  }
+  article.roster-page .roster-foot {
+    margin-top: auto !important;
+    padding-top: 0.04in !important;
+    text-align: center !important;
+    font-size: 9pt !important;
   }
   article.roster-page table {
     margin: 0 !important;
   }
   article.roster-page tbody tr,
   article.roster-page tbody td {
-    height: 0.32in !important;
-    max-height: 0.32in !important;
-    line-height: 0.32in !important;
+    height: var(--roster-row) !important;
+    max-height: var(--roster-row) !important;
+    line-height: var(--roster-row) !important;
     white-space: nowrap !important;
   }
   article.roster-page tbody td,
