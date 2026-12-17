@@ -35,7 +35,7 @@ DBS Safety/
 
 Uploading the same topic file or the same scanned safety sheet again replaces that file. The first upload in a browser session may open a Google sign-in popup for the shop Gmail.
 
-Open a month and tap **Email this month**. The email lists every topic filed on that month and attaches each topic file and each uploaded sign-in sheet. Finished months also show in a bar at the bottom. Open the downloaded email and send it. The address is remembered.
+Open a month and tap **Email this month**. The message sends from the Gmail account you sign in with, with every topic file and each uploaded sign-in sheet attached. The first send asks Google for permission to send mail. Turn on the Gmail API in the same Google Cloud project as Drive. After a month ends, if that Gmail is still signed in and an address is saved, the previous month sends on its own. The address is remembered.
 
 Do not rely on Chrome cache, Vercel cron, or clearing-site-data-safe storage for OSHA records.
 

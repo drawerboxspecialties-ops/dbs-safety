@@ -45,14 +45,15 @@ function safeFilename(name: string) {
   return name.replace(/["\r\n]/g, " ").trim() || "attachment.pdf";
 }
 
-export async function buildEmailDraft(opts: {
+export async function buildRawEmail(opts: {
   to: string;
   subject: string;
   body: string;
   filename?: string;
   pdf?: Blob;
   attachments?: EmailAttachment[];
-}): Promise<Blob> {
+  unsent?: boolean;
+}) {
   const files =
     opts.attachments && opts.attachments.length
       ? opts.attachments
@@ -64,7 +65,7 @@ export async function buildEmailDraft(opts: {
     "MIME-Version: 1.0",
     `To: ${opts.to.trim()}`,
     `Subject: ${encodeSubject(opts.subject)}`,
-    "X-Unsent: 1",
+    ...(opts.unsent ? ["X-Unsent: 1"] : []),
     `Content-Type: multipart/mixed; boundary="${boundary}"`,
     "",
     `--${boundary}`,
@@ -88,7 +89,19 @@ export async function buildEmailDraft(opts: {
     );
   }
   parts.push(`--${boundary}--`, "");
-  return new Blob([parts.join("\r\n")], { type: "message/rfc822" });
+  return parts.join("\r\n");
+}
+
+export async function buildEmailDraft(opts: {
+  to: string;
+  subject: string;
+  body: string;
+  filename?: string;
+  pdf?: Blob;
+  attachments?: EmailAttachment[];
+}): Promise<Blob> {
+  const raw = await buildRawEmail({ ...opts, unsent: true });
+  return new Blob([raw], { type: "message/rfc822" });
 }
 
 export async function blobFromUrl(url: string) {

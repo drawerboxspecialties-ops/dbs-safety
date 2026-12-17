@@ -1,6 +1,8 @@
+import { hasGoogleClientId, hasGoogleSession, sendGmailMessage } from "@/lib/drive-archive";
 import {
   blobFromUrl,
   buildEmailDraft,
+  buildRawEmail,
   downloadBlob,
   loadLastEmailTo,
   saveLastEmailTo,
@@ -13,6 +15,12 @@ import { readTopicFileBlob } from "@/lib/topic-files";
 import type { Topic } from "@/lib/topics";
 
 const SENT_KEY = "dbs-safety-month-email-sent";
+
+export function previousMonthKey(current = shopMonthKey()) {
+  const [year, month] = current.split("-").map(Number);
+  const date = new Date(year, month - 2, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
 
 export function shopMonthKey(now = new Date()) {
   const formatted = new Intl.DateTimeFormat("en-CA", {
@@ -156,7 +164,12 @@ export async function buildMonthEmail(store: ShopStore, month: string) {
   };
 }
 
-export async function downloadMonthEmail(store: ShopStore, month: string, to: string) {
+export async function deliverMonthEmail(
+  store: ShopStore,
+  month: string,
+  to: string,
+  allowPrompt = true,
+) {
   const packet = await buildMonthEmail(store, month);
   if (!packet.attachments.length) {
     throw new Error(
@@ -164,6 +177,17 @@ export async function downloadMonthEmail(store: ShopStore, month: string, to: st
     );
   }
   saveLastEmailTo(to);
+  if (hasGoogleClientId()) {
+    const raw = await buildRawEmail({
+      to,
+      subject: packet.subject,
+      body: packet.body,
+      attachments: packet.attachments,
+    });
+    const sent = await sendGmailMessage(raw, allowPrompt);
+    markMonthEmailed(month);
+    return { ...packet, sent: true as const, from: sent.from };
+  }
   const eml = await buildEmailDraft({
     to,
     subject: packet.subject,
@@ -172,7 +196,11 @@ export async function downloadMonthEmail(store: ShopStore, month: string, to: st
   });
   downloadBlob(eml, packet.filename);
   markMonthEmailed(month);
-  return packet;
+  return { ...packet, sent: false as const, from: "" };
+}
+
+export function gmailReadyToSend() {
+  return hasGoogleClientId() && hasGoogleSession();
 }
 
 export function savedEmailTo() {

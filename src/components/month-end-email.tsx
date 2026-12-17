@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,15 +12,18 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { hasGoogleClientId } from "@/lib/drive-archive";
 import {
   buildMonthEmail,
+  deliverMonthEmail,
+  gmailReadyToSend,
   loadEmailedMonths,
   markMonthEmailed,
   monthsDueForEmail,
   monthsWithSafetyRecords,
+  previousMonthKey,
   savedEmailTo,
   shopMonthKey,
-  downloadMonthEmail,
 } from "@/lib/month-email";
 import { useShopStore } from "@/lib/use-shop-store";
 
@@ -42,6 +45,8 @@ export function MonthEndEmail() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [dueMonths, setDueMonths] = useState<string[]>([]);
+  const autoSent = useRef(false);
+  const gmail = hasGoogleClientId();
 
   function nextDue(sent = loadEmailedMonths()) {
     const later = sessionStorage.getItem(LATER_KEY) || "";
@@ -84,6 +89,32 @@ export function MonthEndEmail() {
   }, [shop.ready, shop.store]);
 
   useEffect(() => {
+    if (!shop.ready || autoSent.current) return;
+    const prev = previousMonthKey();
+    const address = savedEmailTo();
+    if (!address || !gmailReadyToSend()) return;
+    if (loadEmailedMonths().includes(prev)) return;
+    if (!monthsWithSafetyRecords(shop.store).includes(prev)) return;
+    autoSent.current = true;
+    setBusy(true);
+    showPacket(prev);
+    void deliverMonthEmail(shop.store, prev, address, false)
+      .then((packet) => {
+        setDone(true);
+        setNote(
+          packet.sent
+            ? `Sent ${packet.label} from ${packet.from || "your Gmail"} to ${address}.`
+            : `Email draft downloaded for ${packet.label}. Open it and send.`,
+        );
+        setDueMonths((current) => current.filter((key) => key !== prev));
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : "Gmail did not send that message.");
+      })
+      .finally(() => setBusy(false));
+  }, [shop.ready, shop.store]);
+
+  useEffect(() => {
     const onRequest = (event: Event) => {
       const key = (event as CustomEvent<string>).detail;
       if (!key) return;
@@ -106,8 +137,12 @@ export function MonthEndEmail() {
     setError("");
     setNote("");
     try {
-      const packet = await downloadMonthEmail(shop.store, month, address);
-      setNote(`Email draft downloaded for ${packet.label}. Open it and send.`);
+      const packet = await deliverMonthEmail(shop.store, month, address, true);
+      setNote(
+        packet.sent
+          ? `Sent ${packet.label} from ${packet.from || "your Gmail"} to ${address}.`
+          : `Gmail is not connected on this copy. Email draft downloaded for ${packet.label}.`,
+      );
       setDone(true);
       setDueMonths((current) => current.filter((key) => key !== month));
     } catch (err) {
@@ -120,7 +155,7 @@ export function MonthEndEmail() {
   const banner =
     !month && dueMonths.length ? (
       <div className="print:hidden fixed bottom-4 left-1/2 z-40 flex w-[min(40rem,calc(100%-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-2 shadow-lg">
-        <p className="text-sm">Email a finished month. Topics and the uploaded sign-in sheet are attached.</p>
+        <p className="text-sm">Send a finished month from your Gmail. Topics and the uploaded sign-in sheet are attached.</p>
         {dueMonths.map((key) => (
           <Button key={key} type="button" size="sm" variant="outline" onClick={() => showPacket(key)}>
             {new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString(
@@ -154,7 +189,7 @@ export function MonthEndEmail() {
         <DialogHeader>
           <DialogTitle>Email {label}</DialogTitle>
           <DialogDescription>
-            This email uses the topics filed on {label} and each uploaded sign-in sheet for that month. Open the downloaded email and send it.
+            This sends from the Gmail account you sign in with. It includes every topic filed on {label} and each uploaded sign-in sheet. The first send asks Google for permission to send mail.
           </DialogDescription>
         </DialogHeader>
         {topics.length ? (
@@ -231,7 +266,7 @@ export function MonthEndEmail() {
                 Already emailed
               </Button>
               <Button type="button" disabled={busy || files.length === 0} onClick={() => void send()}>
-                {busy ? "Preparing…" : `Email ${label}`}
+                {busy ? "Sending…" : gmail ? `Send ${label} with Gmail` : `Email ${label}`}
               </Button>
             </>
           )}

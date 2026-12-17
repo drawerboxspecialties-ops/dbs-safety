@@ -15,6 +15,7 @@ const SCOPES = [
   "https://www.googleapis.com/auth/drive.file",
   "https://www.googleapis.com/auth/drive",
   "https://www.googleapis.com/auth/userinfo.email",
+  "https://www.googleapis.com/auth/gmail.send",
 ].join(" ");
 
 const GSI_SRC = "https://accounts.google.com/gsi/client";
@@ -82,6 +83,10 @@ function getGoogleClientId() {
 
 export function hasGoogleClientId() {
   return Boolean(getGoogleClientId());
+}
+
+export function hasGoogleSession() {
+  return Boolean(readCachedToken());
 }
 
 function readCachedToken(): string {
@@ -544,6 +549,61 @@ async function storePdfs(
     if (result.replaced) replaced = true;
   }
   return replaced;
+}
+
+function base64Url(value: string) {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + step));
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function postGmail(token: string, raw: string) {
+  const res = await fetch(
+    "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ raw: base64Url(raw) }),
+    },
+  );
+  const data = (await res.json().catch(() => ({}))) as {
+    id?: string;
+    error?: { message?: string; status?: string };
+  };
+  return { res, data };
+}
+
+/** Send from the Google account signed in for this app. */
+export async function sendGmailMessage(raw: string, allowPrompt = true) {
+  if (!hasGoogleClientId()) {
+    throw new Error("Gmail is not connected for this site.");
+  }
+  let token = await accessToken(false);
+  let sent = await postGmail(token, raw);
+  if (
+    (sent.res.status === 401 || sent.res.status === 403) &&
+    allowPrompt
+  ) {
+    clearCachedToken();
+    token = await accessToken(true);
+    sent = await postGmail(token, raw);
+  }
+  if (!sent.res.ok) {
+    throw new Error(
+      sent.data.error?.message ||
+        "Gmail did not send that message. Turn on the Gmail API for this Google account, then try again.",
+    );
+  }
+  const from = (await readAccountEmail(token)) || readStored(EMAIL_KEY);
+  if (from) writeStored(EMAIL_KEY, from);
+  return { id: sent.data.id || "", from };
 }
 
 async function driveSession() {
