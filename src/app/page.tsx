@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { MonthCalendar } from "@/components/month-calendar";
 import { PageFrame } from "@/components/page-frame";
+import { requestMonthEmail } from "@/components/month-end-email";
 import { ScannedSheetButton } from "@/components/scanned-sheet-button";
 import { SignInSheet } from "@/components/sign-in-sheet";
 import { Button } from "@/components/ui/button";
@@ -323,6 +324,13 @@ export default function HomePage() {
                           topicId={expandedTopicId}
                           monthLabel={shop.formatMonthLabel(expanded)}
                         />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => requestMonthEmail(expanded)}
+                        >
+                          Email this month
+                        </Button>
                       </div>
                     </div>
                     {monthIds.length > 1 ? (

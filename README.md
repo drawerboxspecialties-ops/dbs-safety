@@ -35,7 +35,7 @@ DBS Safety/
 
 Uploading the same topic file or the same scanned safety sheet again replaces that file. The first upload in a browser session may open a Google sign-in popup for the shop Gmail.
 
-The next time the app is opened after a month ends (Pacific time), it prepares one email for that month. The email lists the safety topics and attaches each topic file and each uploaded sign-in sheet. Open the downloaded email and send it. The address is remembered for the next month.
+Open a month and tap **Email this month**. The email lists every topic filed on that month and attaches each topic file and each uploaded sign-in sheet. Finished months also show in a bar at the bottom. Open the downloaded email and send it. The address is remembered.
 
 Do not rely on Chrome cache, Vercel cron, or clearing-site-data-safe storage for OSHA records.
 

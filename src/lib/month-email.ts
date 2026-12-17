@@ -38,7 +38,11 @@ export function loadEmailedMonths(): string[] {
 
 export function markMonthEmailed(month: string) {
   const next = [...new Set([...loadEmailedMonths(), month])];
-  localStorage.setItem(SENT_KEY, JSON.stringify(next));
+  try {
+    localStorage.setItem(SENT_KEY, JSON.stringify(next));
+  } catch {
+    /* the draft is already downloaded */
+  }
   return next;
 }
 

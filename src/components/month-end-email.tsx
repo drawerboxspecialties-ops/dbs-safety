@@ -25,6 +25,11 @@ import {
 import { useShopStore } from "@/lib/use-shop-store";
 
 const LATER_KEY = "dbs-safety-month-email-later";
+const REQUEST_EVENT = "dbs-email-month";
+
+export function requestMonthEmail(month: string) {
+  window.dispatchEvent(new CustomEvent(REQUEST_EVENT, { detail: month }));
+}
 
 export function MonthEndEmail() {
   const shop = useShopStore();
@@ -36,6 +41,7 @@ export function MonthEndEmail() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [dueMonths, setDueMonths] = useState<string[]>([]);
 
   function nextDue(sent = loadEmailedMonths()) {
     const later = sessionStorage.getItem(LATER_KEY) || "";
@@ -68,12 +74,27 @@ export function MonthEndEmail() {
 
   useEffect(() => {
     if (!shop.ready) return;
-    const due = nextDue();
-    if (!due) return;
-    showPacket(due);
-    // The shop store is the source of finished months. Re-check when it arrives.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const sent = loadEmailedMonths();
+    const later = sessionStorage.getItem(LATER_KEY) || "";
+    setDueMonths(
+      monthsDueForEmail(shopMonthKey(), sent, monthsWithSafetyRecords(shop.store)).filter(
+        (key) => key !== later,
+      ),
+    );
   }, [shop.ready, shop.store]);
+
+  useEffect(() => {
+    const onRequest = (event: Event) => {
+      const key = (event as CustomEvent<string>).detail;
+      if (!key) return;
+      setDone(false);
+      setNote("");
+      setError("");
+      showPacket(key);
+    };
+    window.addEventListener(REQUEST_EVENT, onRequest);
+    return () => window.removeEventListener(REQUEST_EVENT, onRequest);
+  }, [shop.store]);
 
   async function send() {
     const address = to.trim();
@@ -86,14 +107,9 @@ export function MonthEndEmail() {
     setNote("");
     try {
       const packet = await downloadMonthEmail(shop.store, month, address);
-      const following = nextDue(loadEmailedMonths());
       setNote(`Email draft downloaded for ${packet.label}. Open it and send.`);
-      if (!following) {
-        setDone(true);
-        return;
-      }
-      setDone(false);
-      showPacket(following);
+      setDone(true);
+      setDueMonths((current) => current.filter((key) => key !== month));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not build that email.");
     } finally {
@@ -101,7 +117,22 @@ export function MonthEndEmail() {
     }
   }
 
-  if (!month) return null;
+  const banner =
+    !month && dueMonths.length ? (
+      <div className="print:hidden fixed bottom-4 left-1/2 z-40 flex w-[min(40rem,calc(100%-2rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-2 shadow-lg">
+        <p className="text-sm">Email a finished month. Topics and the uploaded sign-in sheet are attached.</p>
+        {dueMonths.map((key) => (
+          <Button key={key} type="button" size="sm" variant="outline" onClick={() => showPacket(key)}>
+            {new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1).toLocaleDateString(
+              "en-US",
+              { month: "long", year: "numeric" },
+            )}
+          </Button>
+        ))}
+      </div>
+    ) : null;
+
+  if (!month) return banner;
 
   const label = /^\d{4}-\d{2}$/.test(month)
     ? new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleDateString(
@@ -111,12 +142,19 @@ export function MonthEndEmail() {
     : month;
 
   return (
-    <Dialog open onOpenChange={() => undefined}>
-      <DialogContent className="print:hidden sm:max-w-lg" showCloseButton={false}>
+    <>
+      {banner}
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) setMonth("");
+      }}
+    >
+      <DialogContent className="print:hidden sm:max-w-lg" showCloseButton>
         <DialogHeader>
           <DialogTitle>Email {label}</DialogTitle>
           <DialogDescription>
-            The month is over. This email includes the safety topics from {label} and each uploaded sign-in sheet. Open the downloaded email and send it.
+            This email uses the topics filed on {label} and each uploaded sign-in sheet for that month. Open the downloaded email and send it.
           </DialogDescription>
         </DialogHeader>
         {topics.length ? (
@@ -198,7 +236,8 @@ export function MonthEndEmail() {
             </>
           )}
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
