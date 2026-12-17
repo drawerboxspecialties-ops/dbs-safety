@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { ForkliftManualUpload } from "@/components/forklift-manual-upload";
+import { PrintRoster } from "@/components/print-roster";
 import { DatePicker } from "@/components/date-picker";
 import { PageFrame } from "@/components/page-frame";
 import { PdfFrame } from "@/components/pdf-frame";
@@ -45,6 +46,7 @@ export default function ForkliftPage() {
     void preloadGoogleSignIn();
   }, []);
   const [pendingRemove, setPendingRemove] = useState("");
+  const [showRoster, setShowRoster] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const visible = useMemo(
@@ -175,9 +177,20 @@ export default function ForkliftPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <ForkliftManualUpload onUpload={saveManualScan} />
+          {showRoster ? null : (
+            <Button type="button" onClick={() => setShowRoster(true)}>
+              Print roster
+            </Button>
+          )}
         </div>
       </div>
 
+      {showRoster ? (
+        <PrintRoster title="Forklift training" onBack={() => setShowRoster(false)} />
+      ) : null}
+
+      {showRoster ? null : (
+      <>
       <div className="mb-3 flex shrink-0 flex-wrap gap-2">
         {FORKLIFT_KINDS.map((item) => {
           const count = files.filter((file) => file.kind === item.id).length;
@@ -358,6 +371,8 @@ export default function ForkliftPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </>
+      )}
     </PageFrame>
   );
 }

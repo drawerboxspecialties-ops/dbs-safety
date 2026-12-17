@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import { MonthCalendar } from "@/components/month-calendar";
 import { PageFrame } from "@/components/page-frame";
 import { requestMonthEmail } from "@/components/month-end-email";
+import { PrintRoster } from "@/components/print-roster";
 import { ScannedSheetButton } from "@/components/scanned-sheet-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,6 +55,7 @@ export default function HomePage() {
   );
   const [clearMonth, setClearMonth] = useState("");
   const [deleteTopicId, setDeleteTopicId] = useState("");
+  const [showRoster, setShowRoster] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -94,10 +96,11 @@ export default function HomePage() {
   }
 
   function expandMonth(topicId: string, monthKey: string) {
-    if (expanded === monthKey) {
+    if (expanded === monthKey && !showRoster) {
       setExpanded("");
       return;
     }
+    setShowRoster(false);
     showMonth(topicId, monthKey);
   }
 
@@ -246,8 +249,10 @@ export default function HomePage() {
             setYear(nextYear);
             if (expanded && !expanded.startsWith(`${nextYear}-`)) {
               setExpanded("");
+              setShowRoster(false);
             }
           }}
+          printFocus={showRoster}
           onSelect={(key, topicId) => expandMonth(topicId, key)}
           onDelete={(key) => {
             setExpanded(key);
@@ -257,7 +262,12 @@ export default function HomePage() {
           preview={
             expanded ? (
               <div className="flex h-full min-h-0 flex-col rounded-xl border bg-white p-3 print:h-auto print:overflow-visible print:border-0 print:p-0">
-                {expandedTopic ? (
+                {showRoster && expandedTopic ? (
+                  <PrintRoster
+                    title={expandedTopic.title}
+                    onBack={() => setShowRoster(false)}
+                  />
+                ) : expandedTopic ? (
                   <>
                     <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
@@ -289,6 +299,9 @@ export default function HomePage() {
                         >
                           <Trash2 />
                           Remove this talk
+                        </Button>
+                        <Button type="button" onClick={() => setShowRoster(true)}>
+                          Print roster
                         </Button>
                         <ScannedSheetButton
                           month={expanded}
