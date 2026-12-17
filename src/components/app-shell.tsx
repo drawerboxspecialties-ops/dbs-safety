@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppNav } from "@/components/app-nav";
+import { MonthEndEmail } from "@/components/month-end-email";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="min-h-0 flex-1 overflow-auto print:overflow-visible">
         {children}
       </div>
+      <MonthEndEmail />
     </div>
   );
 }

@@ -41,6 +41,13 @@ function writeAll(sheets: Record<string, ScannedSheet>) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+export function scannedSheetsInMonth(month: string): ScannedSheet[] {
+  if (!month) return [];
+  return Object.values(loadAll()).filter(
+    (sheet) => sheet.month === month && typeof sheet.pdf === "string",
+  );
+}
+
 export function scannedSheetFor(month: string, topic: string): ScannedSheet | null {
   if (!month || !topic) return null;
   const sheet = loadAll()[scannedSheetId(month, topic)];

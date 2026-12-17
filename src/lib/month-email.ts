@@ -1,0 +1,176 @@
+import {
+  blobFromUrl,
+  buildEmailDraft,
+  downloadBlob,
+  loadLastEmailTo,
+  saveLastEmailTo,
+} from "@/lib/email-sheet";
+import { packetUrl } from "@/lib/packet";
+import { scannedSheetsInMonth } from "@/lib/scanned-sheets";
+import { archivePdfNames } from "@/lib/sheet-pdf";
+import { formatMonthName, monthTopics, type ShopStore } from "@/lib/shop-data";
+import { readTopicFileBlob } from "@/lib/topic-files";
+import type { Topic } from "@/lib/topics";
+
+const SENT_KEY = "dbs-safety-month-email-sent";
+
+export function shopMonthKey(now = new Date()) {
+  const formatted = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+  }).format(now);
+  return formatted.slice(0, 7);
+}
+
+export function loadEmailedMonths(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(SENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === "string");
+  } catch {
+    return [];
+  }
+}
+
+export function markMonthEmailed(month: string) {
+  const next = [...new Set([...loadEmailedMonths(), month])];
+  localStorage.setItem(SENT_KEY, JSON.stringify(next));
+  return next;
+}
+
+/** Finished months that still need the end-of-month email, oldest first. */
+export function monthsDueForEmail(
+  currentKey: string,
+  sent: string[],
+  candidates: string[],
+) {
+  return [...new Set(candidates)]
+    .filter((key) => /^\d{4}-\d{2}$/.test(key) && key < currentKey && !sent.includes(key))
+    .sort();
+}
+
+export function monthsWithSafetyRecords(store: ShopStore) {
+  const keys = new Set<string>([
+    ...Object.keys(store.schedule),
+    ...Object.keys(store.moreTopics || {}),
+  ]);
+  if (typeof window !== "undefined") {
+    const raw = localStorage.getItem("dbs-safety-scanned-sheets");
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as Record<string, { month?: string }>;
+        for (const sheet of Object.values(parsed)) {
+          if (sheet?.month) keys.add(sheet.month);
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  return [...keys];
+}
+
+async function blobForPdf(pdf: string) {
+  const stored = await readTopicFileBlob(pdf);
+  if (stored) return stored;
+  const href = packetUrl(pdf);
+  if (!href || href.startsWith("idb:") || href.startsWith("data:")) return null;
+  try {
+    return await blobFromUrl(href);
+  } catch {
+    return null;
+  }
+}
+
+export async function buildMonthEmail(store: ShopStore, month: string) {
+  const scans = scannedSheetsInMonth(month);
+  const topicIds = [
+    ...new Set([
+      ...monthTopics(store.schedule, store.moreTopics, month),
+      ...scans.map((sheet) => sheet.topic),
+    ]),
+  ];
+  const label = /^\d{4}-\d{2}$/.test(month)
+    ? `${formatMonthName(month)} ${month.slice(0, 4)}`
+    : month;
+  const topicLines: string[] = [];
+  const attachments: { filename: string; pdf: Blob }[] = [];
+
+  for (const id of topicIds) {
+    const topic = store.topics.find((item) => item.id === id);
+    const named = topic || ({
+      id,
+      title: id,
+      shortTitle: id,
+      pdf: "",
+    } as Topic);
+    topicLines.push(topic?.title || id);
+    if (topic?.pdf) {
+      const talk = await blobForPdf(topic.pdf);
+      if (talk) {
+        attachments.push({
+          filename: archivePdfNames(named, month).talk,
+          pdf: talk,
+        });
+      }
+    }
+    const scan = scans.find((sheet) => sheet.topic === id);
+    if (scan) {
+      const paper = await blobForPdf(scan.pdf);
+      if (paper) {
+        attachments.push({
+          filename: archivePdfNames(named, month).scanned,
+          pdf: paper,
+        });
+      }
+    }
+  }
+
+  const body = [
+    `${label} safety meeting`,
+    "",
+    topicLines.length ? "Topics:" : "No topic was filed for this month.",
+    ...topicLines.map((line) => `- ${line}`),
+    "",
+    attachments.length
+      ? "The topic material and any uploaded sign-in sheet are attached."
+      : "No topic file or scanned sign-in was available to attach.",
+    "",
+    "Prepared by DBS Safety at the end of the month.",
+  ].join("\n");
+
+  return {
+    label,
+    subject: `DBS Safety — ${label}`,
+    body,
+    attachments,
+    filename: `DBS Safety ${label}.eml`,
+  };
+}
+
+export async function downloadMonthEmail(store: ShopStore, month: string, to: string) {
+  const packet = await buildMonthEmail(store, month);
+  if (!packet.attachments.length) {
+    throw new Error(
+      `Nothing to attach for ${packet.label}. Add the topic file or the scanned sign-in first.`,
+    );
+  }
+  saveLastEmailTo(to);
+  const eml = await buildEmailDraft({
+    to,
+    subject: packet.subject,
+    body: packet.body,
+    attachments: packet.attachments,
+  });
+  downloadBlob(eml, packet.filename);
+  markMonthEmailed(month);
+  return packet;
+}
+
+export function savedEmailTo() {
+  return loadLastEmailTo();
+}
