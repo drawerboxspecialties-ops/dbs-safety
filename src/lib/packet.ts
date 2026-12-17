@@ -131,6 +131,23 @@ export async function pagesToPdf(files: File[]): Promise<File> {
   return new File([blob], "scanned-sign-in.pdf", { type: "application/pdf" });
 }
 
+/** Keep every page already on file, then add the new scan after them. */
+export async function appendPdfPages(existing: Blob, incoming: File): Promise<File> {
+  const { PDFDocument } = await import("pdf-lib");
+  const base = await PDFDocument.load(await existing.arrayBuffer(), {
+    ignoreEncryption: true,
+  });
+  const extra = await PDFDocument.load(await incoming.arrayBuffer(), {
+    ignoreEncryption: true,
+  });
+  const copied = await base.copyPages(extra, extra.getPageIndices());
+  for (const page of copied) base.addPage(page);
+  const bytes = await base.save();
+  return new File([new Uint8Array(bytes)], "scanned-sign-in.pdf", {
+    type: "application/pdf",
+  });
+}
+
 export async function ingestPdf(file: File, existing: Topic[]): Promise<Topic> {
   const ready = await normalizeTopicUpload(file);
   if (ready.size > 25 * 1024 * 1024) {

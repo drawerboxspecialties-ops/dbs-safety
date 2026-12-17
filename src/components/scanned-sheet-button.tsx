@@ -39,14 +39,24 @@ export function ScannedSheetButton({
   const [driveNote, setDriveNote] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  async function takeFiles(list: FileList | File[] | null | undefined) {
+  const pickMode = useRef<"add" | "replace">("add");
+
+  function openPicker(mode: "add" | "replace") {
+    pickMode.current = mode;
+    fileRef.current?.click();
+  }
+
+  async function takeFiles(
+    list: FileList | File[] | null | undefined,
+    mode: "add" | "replace",
+  ) {
     const incoming = Array.from(list || []);
     if (!incoming.length) return;
     setBusy(true);
     setError("");
     setDriveNote("");
     try {
-      const saved = await savePages(incoming);
+      const saved = await savePages(incoming, mode);
       const topic = getTopic(topicId, shop.store.topics);
       try {
         setDriveNote(
@@ -93,7 +103,7 @@ export function ScannedSheetButton({
             </DialogTitle>
             <DialogDescription>
               {monthLabel ? `${monthLabel}. ` : ""}
-              Use this when the crew signed on paper instead of on screen. The employee list stays the same. The scan is sent to Google Drive as soon as it is saved here.
+              Use this when the crew signed on paper instead of on screen. The employee list stays the same. Add more pages later and they stay with this scan. The scan is sent to Google Drive as soon as it is saved here.
             </DialogDescription>
           </DialogHeader>
           <input
@@ -103,14 +113,14 @@ export function ScannedSheetButton({
             multiple
             className="hidden"
             onChange={(e) => {
-              void takeFiles(e.target.files);
+              void takeFiles(e.target.files, pickMode.current);
               e.target.value = "";
             }}
           />
           <button
             type="button"
             disabled={busy}
-            onClick={() => fileRef.current?.click()}
+            onClick={() => openPicker(sheet ? "add" : "replace")}
             onDragEnter={(e) => {
               e.preventDefault();
               setDragOver(true);
@@ -123,7 +133,7 @@ export function ScannedSheetButton({
             onDrop={(e) => {
               e.preventDefault();
               setDragOver(false);
-              void takeFiles(e.dataTransfer.files);
+              void takeFiles(e.dataTransfer.files, sheet ? "add" : "replace");
             }}
             className={cn(
               "rounded-xl border-2 border-dashed px-3 py-3 text-left",
@@ -136,11 +146,13 @@ export function ScannedSheetButton({
               {busy
                 ? "Saving…"
                 : sheet
-                  ? "Replace with another scan"
+                  ? "Add pages to this scan"
                   : "Drop the scanned sheet here"}
             </p>
             <p className="text-sm text-muted-foreground">
-              One PDF, or a photo of each page.
+              {sheet
+                ? "New pages are added after the ones already on file. One PDF, or a photo of each page."
+                : "One PDF, or a photo of each page."}
             </p>
           </button>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
@@ -154,7 +166,15 @@ export function ScannedSheetButton({
                 title="Scanned sign-in sheet"
                 className="h-[50vh] min-h-64 w-full rounded-xl border bg-white"
               />
-              <div className="flex justify-end">
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => openPicker("replace")}
+                >
+                  Replace the whole scan
+                </Button>
                 <Button
                   type="button"
                   variant="destructive"

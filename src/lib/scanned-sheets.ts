@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { pagesToPdf } from "@/lib/packet";
+import { appendPdfPages, pagesToPdf } from "@/lib/packet";
 import {
   deleteTopicFileBlob,
   readTopicFileBlob,
@@ -67,15 +67,27 @@ export function useScannedSheet(month: string, topic: string) {
     return () => window.removeEventListener(EVENT, load);
   }, [month, topic]);
 
-  async function savePages(files: File[]) {
-    const pdfFile = await pagesToPdf(files);
+  async function savePages(files: File[], mode: "add" | "replace" = "replace") {
+    const incoming = await pagesToPdf(files);
+    const id = scannedSheetId(month, topic);
+    const all = loadAll();
+    const previous = all[id];
+    let pdfFile = incoming;
+    if (mode === "add" && previous?.pdf) {
+      const existing = await readTopicFileBlob(previous.pdf);
+      if (!existing) {
+        throw new Error("The scan on file could not be opened. It was left as it is.");
+      }
+      try {
+        pdfFile = await appendPdfPages(existing, incoming);
+      } catch {
+        throw new Error("Could not add those pages to the scan already on file.");
+      }
+    }
     if (pdfFile.size > 25 * 1024 * 1024) {
       throw new Error("File must be under 25 MB.");
     }
     const pdf = await saveTopicFileBlob(pdfFile, pdfFile.name);
-    const id = scannedSheetId(month, topic);
-    const all = loadAll();
-    const previous = all[id];
     if (previous?.pdf && previous.pdf !== pdf) {
       await deleteTopicFileBlob(previous.pdf);
     }
