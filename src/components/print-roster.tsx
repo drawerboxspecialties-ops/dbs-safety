@@ -598,7 +598,7 @@ function RosterPage({
           <tr style={{ height: `${THEAD_IN}in` }}>
             <th className="border border-black px-1 text-center">No.</th>
             <th className="border border-black px-1 text-left">Employee name</th>
-            <th className="border border-black px-1 text-left">Department</th>
+            <th className="border border-black px-1 text-center">Department</th>
             <th className="border border-black px-1 text-left">Employee signature</th>
           </tr>
         </thead>
@@ -630,7 +630,7 @@ function RosterPage({
                   </button>
                 )}
               </td>
-              <td className="border border-black px-1 text-left">
+              <td className="border border-black px-1 text-center">
                 {row.dept}
               </td>
               <td className="border border-black" />

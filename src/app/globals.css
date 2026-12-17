@@ -331,11 +331,18 @@
     text-align: center !important;
   }
   article.roster-page tbody td:nth-child(2),
-  article.roster-page tbody td:nth-child(3),
   article.roster-page thead th:nth-child(2),
-  article.roster-page thead th:nth-child(3),
   article.roster-page thead th:nth-child(4) {
     text-align: left !important;
+  }
+  article.roster-page thead th:nth-child(3),
+  article.roster-page tbody td:nth-child(3) {
+    text-align: center !important;
+  }
+  article.roster-page tbody tr:nth-child(even) td {
+    background: #e4e4e4 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   article.roster-page tbody td {
     padding: 0 4px !important;
@@ -397,5 +404,12 @@
   }
   .roster-page tbody td:nth-child(2) {
     padding-right: 3.4rem;
+  }
+  .roster-page thead th:nth-child(3),
+  .roster-page tbody td:nth-child(3) {
+    text-align: center;
+  }
+  .roster-page tbody tr:nth-child(even) td {
+    background: #e4e4e4;
   }
 }
