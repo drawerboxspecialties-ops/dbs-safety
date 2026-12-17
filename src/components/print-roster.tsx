@@ -24,9 +24,9 @@ const PAGE_IN = 10.2;
 const HEADER_IN = 0.78;
 const THEAD_IN = 0.24;
 const CERT_IN = 1.02;
-const SLACK_IN = 0.12;
-const MIN_ROW_IN = 0.22;
-const MAX_ROW_IN = 0.34;
+const SLACK_IN = 0.36;
+/** Every employee row uses this height, on every page. */
+const ROW_IN = 0.32;
 
 type RosterRow = {
   id: string;
@@ -63,50 +63,28 @@ function bodyInches(withCert: boolean) {
 }
 
 export function paginateRoster(count: number): PageSlice[] {
-  const fullBody = bodyInches(false);
-  const lastBody = bodyInches(true);
-  const perFull = Math.max(1, Math.floor(fullBody / MIN_ROW_IN));
-  const perLast = Math.max(1, Math.floor(lastBody / MIN_ROW_IN));
+  const perFull = Math.max(1, Math.floor(bodyInches(false) / ROW_IN));
+  const perLast = Math.max(1, Math.floor(bodyInches(true) / ROW_IN));
   const safeCount = Math.max(0, count);
 
-  let pages = 1;
-  while ((pages - 1) * perFull + perLast < safeCount && pages < 12) pages += 1;
-
-  const capacities = Array.from({ length: pages }, (_, index) =>
-    index === pages - 1 ? perLast : perFull,
-  );
-  const capacitySum = capacities.reduce((sum, cap) => sum + cap, 0);
-  const counts = capacities.map((cap) =>
-    Math.min(cap, Math.round((safeCount * cap) / Math.max(capacitySum, 1))),
-  );
-  let assigned = counts.reduce((sum, n) => sum + n, 0);
-  let guard = 0;
-  while (assigned < safeCount && guard < 200) {
-    const index = counts.findIndex((n, i) => n < capacities[i]);
-    if (index < 0) break;
-    counts[index] += 1;
-    assigned += 1;
-    guard += 1;
-  }
-  while (assigned > safeCount && guard < 400) {
-    const index = counts.findIndex((n) => n > 0);
-    if (index < 0) break;
-    counts[index] -= 1;
-    assigned -= 1;
-    guard += 1;
+  if (safeCount <= perLast) {
+    return [{ start: 0, count: safeCount, rowIn: ROW_IN, cert: true }];
   }
 
-  let start = 0;
-  return counts
-    .map((n, index) => {
-      const cert = index === counts.length - 1;
-      const available = cert ? lastBody : fullBody;
-      const rowIn = n > 0 ? Math.min(MAX_ROW_IN, available / n) : MAX_ROW_IN;
-      const page = { start, count: n, rowIn, cert };
-      start += n;
-      return page;
-    })
-    .filter((page, index, all) => page.count > 0 || (page.cert && all.length === 1));
+  const pages: PageSlice[] = [];
+  let index = 0;
+  while (safeCount - index > perLast && pages.length < 12) {
+    const take = Math.min(perFull, safeCount - index - 1);
+    pages.push({ start: index, count: take, rowIn: ROW_IN, cert: false });
+    index += take;
+  }
+  pages.push({
+    start: index,
+    count: safeCount - index,
+    rowIn: ROW_IN,
+    cert: true,
+  });
+  return pages;
 }
 
 function loadPrefs(): RosterPrefs {
@@ -543,7 +521,7 @@ function RosterPage({
         </div>
       </header>
 
-      <table className="w-full border-collapse border border-black text-left">
+      <table className="w-full table-fixed border-collapse border border-black text-left">
         <thead>
           <tr style={{ height: `${THEAD_IN}in` }}>
             <th className="w-8 border border-black px-1 text-center text-[8pt] font-bold">No.</th>

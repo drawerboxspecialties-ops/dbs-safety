@@ -158,6 +158,21 @@
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.roster-page tbody tr {
+  height: 0.32in;
+}
+
+.roster-page tbody td {
+  height: 0.32in;
+  max-height: 0.32in;
+  padding: 0 4px;
+  line-height: 0.32in;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
 @media print {
   @page {
     size: letter;
@@ -268,10 +283,16 @@
   article.roster-page table {
     margin: 0 !important;
   }
+  article.roster-page tbody tr,
+  article.roster-page tbody td {
+    height: 0.32in !important;
+    max-height: 0.32in !important;
+    line-height: 0.32in !important;
+    white-space: nowrap !important;
+  }
   article.roster-page tbody td,
   article.roster-page thead th {
     padding: 0 3px !important;
-    line-height: 1 !important;
     font-size: 8pt !important;
   }
   article.roster-page .trainer-cert {
