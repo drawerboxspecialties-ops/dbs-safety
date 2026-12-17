@@ -5,11 +5,11 @@ Shop safety app for **Drawer Box Specialties** (drawer boxes, cabinets, and door
 There is no set meeting day. Catch a department when you have time.
 
 1. **Safety Topic** — months start empty. Tap a month to open the talks on the **right**. Choose an existing talk or drop one or more PDFs. A month can hold several talk files. **Add a file** puts another on the open month. **Remove this talk** takes that file off the month. Trash on a talk in **Choose a talk** removes it from the list permanently.
-2. **Print roster** opens the employee list for that month’s topic. Print it and have the crew sign on paper. **Upload scanned sheet** files that signed sheet. That scan, and a safety topic file you drop on a month, are the safety files sent to Google Drive, under **DBS Safety / Safety Meetings / year / month**. The first send in a browser session may open a Google sign-in.
+2. **Print roster** opens the employee list for that month’s topic, laid out so each printed page is a full letter page. **Add employee** and **Remove** change who is on the list. **Add a blank row** and **Remove a blank row** change the write-in lines. **Save roster** keeps that list for the next time you print. Print it and have the crew sign on paper. **Upload scanned sheet** files that signed sheet. That scan, and a safety topic file you drop on a month, are the safety files sent to Google Drive, under **DBS Safety / Safety Meetings / year / month**. The first send in a browser session may open a Google sign-in.
 
 On-screen signing is turned off. The roster is for printing only.
 
-**Forklift** is a separate tab. File documentation, training packets, and paper sign-in sheets there. **Print roster** prints the employee list for a paper forklift sign-in. **Upload paper sign-in** files a scanned sheet when operators signed by hand. Documentation, training, and that paper sheet go to **DBS Safety / Forklift / year / month**, in a folder for that kind of file. It does not change the monthly safety list.
+**Forklift** is a separate tab. File documentation, training packets, and paper sign-in sheets there. **Print roster** prints the same saved employee list, one full page at a time, for a paper forklift sign-in. **Upload paper sign-in** files a scanned sheet when operators signed by hand. Documentation, training, and that paper sheet go to **DBS Safety / Forklift / year / month**, in a folder for that kind of file. It does not change the monthly safety list.
 
 ## Keep records for compliance
 

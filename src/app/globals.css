@@ -243,6 +243,49 @@
     color: transparent !important;
     opacity: 0 !important;
   }
+
+  /* Each roster page is one letter sheet. Nothing spills onto a blank page. */
+  article.roster-page {
+    width: 100% !important;
+    height: 10.2in !important;
+    max-height: 10.2in !important;
+    overflow: hidden !important;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .roster-pages > article.roster-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  article.roster-page .roster-head {
+    height: 0.78in !important;
+    overflow: hidden !important;
+  }
+  article.roster-page table {
+    margin: 0 !important;
+  }
+  article.roster-page tbody td,
+  article.roster-page thead th {
+    padding: 0 3px !important;
+    line-height: 1 !important;
+    font-size: 8pt !important;
+  }
+  article.roster-page .trainer-cert {
+    box-sizing: border-box !important;
+    height: 1.02in !important;
+    margin-top: 0.06in !important;
+    padding: 0.04in 0.08in !important;
+    overflow: hidden !important;
+  }
+  article.roster-page .trainer-cert p {
+    margin-top: 0.04in !important;
+    font-size: 8pt !important;
+    line-height: 1.15 !important;
+  }
 }
 
 @media screen {
