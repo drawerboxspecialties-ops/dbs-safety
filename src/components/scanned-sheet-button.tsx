@@ -103,7 +103,7 @@ export function ScannedSheetButton({
             </DialogTitle>
             <DialogDescription>
               {monthLabel ? `${monthLabel}. ` : ""}
-              Use this when the crew signed on paper instead of on screen. The employee list stays the same. Add more pages later and they stay with this scan. The scan is sent to Google Drive as soon as it is saved here.
+              Use this for the paper sign-in the crew signed by hand. Add more pages later and they stay with this scan. The scan is sent to Google Drive as soon as it is saved here.
             </DialogDescription>
           </DialogHeader>
           <input

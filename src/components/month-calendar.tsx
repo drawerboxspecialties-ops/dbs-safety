@@ -9,7 +9,6 @@ import {
   yearMonths,
   type MonthKey,
 } from "@/lib/shop-data";
-import { progressForMonth } from "@/lib/meeting-store";
 import { scannedSheetFor } from "@/lib/scanned-sheets";
 import { getTopic, type Topic, type TopicId } from "@/lib/topics";
 import { cn } from "@/lib/utils";
@@ -40,7 +39,6 @@ export function MonthCalendar({
   schedule,
   moreTopics = {},
   topics,
-  ready,
   disabled,
   title,
   lead,
@@ -145,12 +143,10 @@ export function MonthCalendar({
             const topicId = topicIds[0] || "";
             const topic = topicId ? getTopic(topicId, topics) : null;
             const extraCount = Math.max(0, topicIds.length - 1);
-            const saved =
-              ready && topicId ? progressForMonth(key, topicId) : null;
-            const signed = saved?.signed ?? 0;
             const paper =
-              scanTick >= 0 && topicId ? Boolean(scannedSheetFor(key, topicId)) : false;
-            const kind = monthKind(key, now, signed);
+              scanTick >= 0 &&
+              topicIds.some((id) => Boolean(scannedSheetFor(key, id)));
+            const kind = monthKind(key, now, paper ? 1 : 0);
             const active = selected === key;
             return (
               <div key={key} className="relative">
@@ -174,10 +170,9 @@ export function MonthCalendar({
                   <div className="flex items-center justify-between gap-1.5">
                     <p className="text-sm font-semibold">
                       {formatMonthShort(key)}
-                      {preview && (signed > 0 || paper) ? (
+                      {preview && paper ? (
                         <span className="ml-1.5 text-[11px] font-medium text-emerald-800">
-                          {signed > 0 ? `${signed} signed` : ""}
-                          {paper ? `${signed > 0 ? " · " : ""}Paper` : ""}
+                          Paper
                         </span>
                       ) : null}
                     </p>
@@ -207,16 +202,11 @@ export function MonthCalendar({
                   {preview ? null : (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {topic
-                        ? [
-                            signed > 0
-                              ? `${signed} signed`
-                              : kind === "upcoming"
-                                ? "Not yet"
-                                : "No signatures",
-                            paper ? "Paper sheet" : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")
+                        ? paper
+                          ? "Paper sheet"
+                          : kind === "upcoming"
+                            ? "Not yet"
+                            : ""
                         : "No topic yet"}
                     </p>
                   )}

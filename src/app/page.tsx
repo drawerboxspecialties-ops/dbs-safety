@@ -6,7 +6,6 @@ import { MonthCalendar } from "@/components/month-calendar";
 import { PageFrame } from "@/components/page-frame";
 import { requestMonthEmail } from "@/components/month-end-email";
 import { ScannedSheetButton } from "@/components/scanned-sheet-button";
-import { SignInSheet } from "@/components/sign-in-sheet";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { preloadGoogleSignIn } from "@/lib/drive-archive";
-import { progressForMonth, useMeeting } from "@/lib/meeting-store";
+import { useMeeting } from "@/lib/meeting-store";
 import { PdfFrame } from "@/components/pdf-frame";
 import { ingestPdf, packetUrl } from "@/lib/packet";
 import {
@@ -55,7 +54,6 @@ export default function HomePage() {
   );
   const [clearMonth, setClearMonth] = useState("");
   const [deleteTopicId, setDeleteTopicId] = useState("");
-  const [showSheet, setShowSheet] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -96,11 +94,10 @@ export default function HomePage() {
   }
 
   function expandMonth(topicId: string, monthKey: string) {
-    if (expanded === monthKey && !showSheet) {
+    if (expanded === monthKey) {
       setExpanded("");
       return;
     }
-    setShowSheet(false);
     showMonth(topicId, monthKey);
   }
 
@@ -211,10 +208,6 @@ export default function HomePage() {
   const expandedTopic = expandedTopicId
     ? getTopic(expandedTopicId, catalog)
     : null;
-  const caught =
-    expanded && expandedTopicId
-      ? progressForMonth(expanded, expandedTopicId)
-      : null;
 
   if (!ready) {
     return (
@@ -253,10 +246,8 @@ export default function HomePage() {
             setYear(nextYear);
             if (expanded && !expanded.startsWith(`${nextYear}-`)) {
               setExpanded("");
-              setShowSheet(false);
             }
           }}
-          printFocus={showSheet}
           onSelect={(key, topicId) => expandMonth(topicId, key)}
           onDelete={(key) => {
             setExpanded(key);
@@ -266,15 +257,7 @@ export default function HomePage() {
           preview={
             expanded ? (
               <div className="flex h-full min-h-0 flex-col rounded-xl border bg-white p-3 print:h-auto print:overflow-visible print:border-0 print:p-0">
-                {expandedTopic && showSheet ? (
-                  <SignInSheet
-                    key={expandedTopicId}
-                    embedded
-                    topicId={expandedTopicId}
-                    month={expanded}
-                    onBack={() => setShowSheet(false)}
-                  />
-                ) : expandedTopic ? (
+                {expandedTopic ? (
                   <>
                     <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
@@ -287,9 +270,6 @@ export default function HomePage() {
                         </h3>
                         <p className="text-xs text-muted-foreground">
                           On this month until you remove it
-                          {caught && caught.signed > 0
-                            ? ` · ${caught.signed} signed`
-                            : ""}
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -309,15 +289,6 @@ export default function HomePage() {
                         >
                           <Trash2 />
                           Remove this talk
-                        </Button>
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            showMonth(expandedTopicId, expanded);
-                            setShowSheet(true);
-                          }}
-                        >
-                          Sign this sheet
                         </Button>
                         <ScannedSheetButton
                           month={expanded}

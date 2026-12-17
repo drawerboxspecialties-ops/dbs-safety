@@ -1,7 +1,5 @@
-"use client";
-
-import { SignInSheet } from "@/components/sign-in-sheet";
+import { redirect } from "next/navigation";
 
 export default function SignInPage() {
-  return <SignInSheet />;
+  redirect("/");
 }

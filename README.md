@@ -5,18 +5,17 @@ Shop safety app for **Drawer Box Specialties** (drawer boxes, cabinets, and door
 There is no set meeting day. Catch a department when you have time.
 
 1. **Safety Topic** — months start empty. Tap a month to open the talks on the **right**. Choose an existing talk or drop one or more PDFs. A month can hold several talk files. **Add a file** puts another on the open month. **Remove this talk** takes that file off the month. Trash on a talk in **Choose a talk** removes it from the list permanently.
-2. **Sign this sheet** — opens the roster in the same window. **Find a name** narrows the on-screen list. **Next to sign** opens the next person in that view who has not signed. Print and the PDF still include everyone. **Upload scanned sheet** files a paper sign-in for that month and topic when the crew signed on paper. That scan, and a safety topic file you drop on a month, are the safety files sent to Google Drive, under **DBS Safety / Safety Meetings / year / month**. The first send in a browser session may open a Google sign-in. **Save progress** keeps signatures on **that month only** and does not upload a generated sign-in or talk PDF. Add or remove people and the new list is the default for later months; past months stay as they were. **Email PDF** attaches the sheet. **Packet** goes back to the talk.
-3. **Who’s left** — glows unsigned names on the same sign-in sheet. No extra page.
+2. **Upload scanned sheet** files a paper sign-in for that month and topic. That scan, and a safety topic file you drop on a month, are the safety files sent to Google Drive, under **DBS Safety / Safety Meetings / year / month**. The first send in a browser session may open a Google sign-in.
 
-Each topic has its own running sheet for the month. Signatures stay on that list until the next month starts a clean sheet.
+On-screen signing is turned off for now.
 
-**Forklift** is a separate tab. File documentation, training packets, and completed sign-in sheets there. **Sign-in sheet** opens an empty forklift roster: choose each employee and department from the lists, then sign. **Save list** keeps those names for the next sheet. **Use saved list** puts them back. **Clear list** removes the names from this sheet. **Upload paper sign-in** files a scanned sheet when operators signed by hand. Documentation, training, that paper sheet, and the saved on-screen sheet go to **DBS Safety / Forklift / year / month**, in a folder for that kind of file. It does not change the monthly safety list.
+**Forklift** is a separate tab. File documentation, training packets, and paper sign-in sheets there. **Upload paper sign-in** files a scanned sheet when operators signed by hand. Documentation, training, and that paper sheet go to **DBS Safety / Forklift / year / month**, in a folder for that kind of file. It does not change the monthly safety list.
 
 ## Keep records for compliance
 
 The live Pages site stores work in this browser only. That is not a permanent archive.
 
-After people sign, tap **Save progress**. The signatures stay on that month in this browser. **Email PDF** or **Print** makes a copy. Google Drive receives a safety topic file you upload, a safety sign-in sheet you upload by hand, and forklift documentation, training, and sign-in sheets:
+Google Drive receives a safety topic file you upload, a safety sign-in sheet you upload by hand, and forklift documentation, training, and paper sign-in sheets:
 
 ```
 DBS Safety/
@@ -97,7 +96,7 @@ Odd months default to PPE. Even months default to material handling. Change the 
 
 Add a packet from **HR** or an **AI draft** on Meeting setup: title and a PDF. Those topics join the monthly plan and the talk page. PDFs store next to the shop file locally, or in Vercel Blob when that token is set.
 
-On sign-in, **Save progress** writes that topic’s signatures on this device so the same list is there when you open the topic again. **Move** and **Remove** (and **Restore original**) ask for the shop password. **Save as default list** writes the employee lineup to the shop store and this browser.
+**Move** and **Remove** (and **Restore original**) ask for the shop password. The employee lineup stays in the shop store and this browser.
 
 ## Printable PDFs
 
@@ -115,4 +114,4 @@ python3 generate_safety_sheets.py
 python3 generate_signin_sheet.py
 ```
 
-The sign-in sheet can add or remove employees and **Save as default list**. That list stays in this browser for the next meeting. **Restore original** brings back the payroll seed in `src/lib/employees.ts` (also in `employees.csv`).
+**Restore original** brings back the payroll seed in `src/lib/employees.ts` (also in `employees.csv`).

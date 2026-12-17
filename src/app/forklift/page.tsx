@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { ForkliftManualUpload } from "@/components/forklift-manual-upload";
-import { ForkliftSignIn } from "@/components/forklift-sign-in";
 import { DatePicker } from "@/components/date-picker";
 import { PageFrame } from "@/components/page-frame";
 import { PdfFrame } from "@/components/pdf-frame";
@@ -46,7 +45,6 @@ export default function ForkliftPage() {
     void preloadGoogleSignIn();
   }, []);
   const [pendingRemove, setPendingRemove] = useState("");
-  const [showSignIn, setShowSignIn] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const visible = useMemo(
@@ -96,16 +94,6 @@ export default function ForkliftPage() {
         ? err.message
         : "Saved here. Google Drive did not take the file.";
     }
-  }
-
-  async function saveSignInPdf(file: File) {
-    const added = await addFiles("sign-in", [file]);
-    const label =
-      FORKLIFT_KINDS.find((item) => item.id === "sign-in")?.label ||
-      "Sign-in sheets";
-    let message = "Saved on this browser.";
-    for (const item of added) message = await fileToDrive(item, label);
-    return message;
   }
 
   function shopDateISO() {
@@ -182,29 +170,13 @@ export default function ForkliftPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Forklift</h1>
           <p className="text-sm text-muted-foreground">
-            Documentation, training, the on-screen sign-in, and a paper sign-in go to Google Drive under DBS Safety / Forklift / year / month. Separate from the monthly safety topic.
+            Documentation, training, and a paper sign-in go to Google Drive under DBS Safety / Forklift / year / month. Separate from the monthly safety topic.
           </p>
         </div>
-        {showSignIn ? null : (
-          <div className="flex flex-wrap gap-2">
-            <ForkliftManualUpload onUpload={saveManualScan} />
-            <Button type="button" onClick={() => setShowSignIn(true)}>
-              Sign-in sheet
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <ForkliftManualUpload onUpload={saveManualScan} />
+        </div>
       </div>
-
-      {showSignIn ? (
-        <ForkliftSignIn
-          onBack={() => setShowSignIn(false)}
-          onSavePdf={saveSignInPdf}
-          onSaveManual={saveManualScan}
-        />
-      ) : null}
-
-      {showSignIn ? null : (
-      <>
 
       <div className="mb-3 flex shrink-0 flex-wrap gap-2">
         {FORKLIFT_KINDS.map((item) => {
@@ -386,8 +358,6 @@ export default function ForkliftPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      </>
-      )}
     </PageFrame>
   );
 }

@@ -68,7 +68,7 @@ export function ForkliftManualUpload({
           <DialogHeader>
             <DialogTitle>Upload a paper forklift sign-in</DialogTitle>
             <DialogDescription>
-              Use this when operators signed on paper instead of on screen. One PDF, or a photo of each page. The employee list stays the same. The scan is filed with forklift sign-in sheets and sent to Google Drive.
+              Use this for a forklift sign-in the operators signed on paper. One PDF, or a photo of each page. The scan is filed with forklift sign-in sheets and sent to Google Drive.
             </DialogDescription>
           </DialogHeader>
           <input

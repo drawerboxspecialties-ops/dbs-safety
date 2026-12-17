@@ -19,7 +19,7 @@ export const FORKLIFT_KINDS = [
   {
     id: "sign-in",
     label: "Sign-in sheets",
-    hint: "Paper scans and completed sign-in sheets from forklift training.",
+    hint: "Paper sign-in sheets from forklift training.",
   },
 ] as const;
 
