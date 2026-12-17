@@ -580,6 +580,23 @@ async function postGmail(token: string, raw: string) {
   return { res, data };
 }
 
+function gmailFailureMessage(message: string) {
+  const off = /gmail api has not been used|gmail api .+ disabled|it is disabled/i.test(
+    message,
+  );
+  if (!off) return message || "Gmail did not send that message.";
+  const link = message.match(/https:\/\/console\.developers\.google\.com\/\S+/)?.[0] || "";
+  const next =
+    "Gmail sending is turned off for this Google account. Turn it on, wait a minute, then send again.";
+  return link ? `${next} ${link}` : next;
+}
+
+function needsGmailConsent(status: number, message: string) {
+  if (/gmail api has not been used|it is disabled/i.test(message)) return false;
+  if (status === 401) return true;
+  return status === 403 && /insufficient|scope/i.test(message);
+}
+
 /** Send from the Google account signed in for this app. */
 export async function sendGmailMessage(raw: string, allowPrompt = true) {
   if (!hasGoogleClientId()) {
@@ -587,19 +604,14 @@ export async function sendGmailMessage(raw: string, allowPrompt = true) {
   }
   let token = await accessToken(false);
   let sent = await postGmail(token, raw);
-  if (
-    (sent.res.status === 401 || sent.res.status === 403) &&
-    allowPrompt
-  ) {
+  const firstMessage = sent.data.error?.message || "";
+  if (!sent.res.ok && allowPrompt && needsGmailConsent(sent.res.status, firstMessage)) {
     clearCachedToken();
     token = await accessToken(true);
     sent = await postGmail(token, raw);
   }
   if (!sent.res.ok) {
-    throw new Error(
-      sent.data.error?.message ||
-        "Gmail did not send that message. Turn on the Gmail API for this Google account, then try again.",
-    );
+    throw new Error(gmailFailureMessage(sent.data.error?.message || ""));
   }
   const from = (await readAccountEmail(token)) || readStored(EMAIL_KEY);
   if (from) writeStored(EMAIL_KEY, from);

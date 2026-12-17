@@ -223,7 +223,25 @@ export function MonthEndEmail() {
             onChange={(event) => setTo(event.target.value)}
           />
         </div>
-        {error ? <p className="text-sm text-red-700">{error}</p> : null}
+        {error ? (
+          <p className="text-sm text-red-700">
+            {error.split(/(https:\/\/\S+)/).map((part, index) =>
+              part.startsWith("https://") ? (
+                <a
+                  key={index}
+                  href={part}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium underline"
+                >
+                  Turn on Gmail sending
+                </a>
+              ) : (
+                <span key={index}>{part}</span>
+              ),
+            )}
+          </p>
+        ) : null}
         {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
         <DialogFooter>
           {done ? (
