@@ -87,6 +87,7 @@ export function ScannedSheetButton({
       <Button
         type="button"
         variant="outline"
+        size="sm"
         onClick={() => {
           setError("");
           setOpen(true);

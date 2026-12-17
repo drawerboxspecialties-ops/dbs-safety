@@ -171,14 +171,14 @@ export default function ForkliftPage() {
       <div className="mb-3 flex shrink-0 flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Forklift</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="max-w-xl text-sm leading-snug text-muted-foreground">
             Documentation, training, and a paper sign-in go to Google Drive under DBS Safety / Forklift / year / month. Separate from the monthly safety topic.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ForkliftManualUpload onUpload={saveManualScan} />
           {showRoster ? null : (
-            <Button type="button" onClick={() => setShowRoster(true)}>
+            <Button type="button" size="sm" onClick={() => setShowRoster(true)}>
               Print roster
             </Button>
           )}

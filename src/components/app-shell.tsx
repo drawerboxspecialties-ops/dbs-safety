@@ -8,10 +8,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="print:hidden z-40 h-14 shrink-0 border-b border-white/10 bg-[#0b1220]/88 text-white backdrop-blur-md">
         <div className="mx-auto flex h-full w-full max-w-7xl items-center justify-between gap-3 px-4">
           <Link href="/" className="min-w-0 tracking-tight">
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/50">
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/55">
               Drawer Box Specialties
             </p>
-            <p className="text-sm font-semibold leading-tight">DBS Safety</p>
+            <p className="text-sm font-semibold leading-tight tracking-tight">DBS Safety</p>
           </Link>
           <AppNav />
         </div>

@@ -271,7 +271,7 @@ export default function HomePage() {
                   <>
                     <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                        <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
                           {shop.formatMonthLabel(expanded)}
                           {monthIds.length > 1 ? ` · ${monthIds.length} talks` : ""}
                         </p>
@@ -286,6 +286,7 @@ export default function HomePage() {
                         <Button
                           type="button"
                           variant="outline"
+                          size="sm"
                           disabled={busy}
                           onClick={() => fileRef.current?.click()}
                         >
@@ -294,13 +295,14 @@ export default function HomePage() {
                         <Button
                           type="button"
                           variant="destructive"
+                          size="sm"
                           disabled={busy}
                           onClick={() => setClearMonth(expanded)}
                         >
                           <Trash2 />
                           Remove this talk
                         </Button>
-                        <Button type="button" onClick={() => setShowRoster(true)}>
+                        <Button type="button" size="sm" onClick={() => setShowRoster(true)}>
                           Print roster
                         </Button>
                         <ScannedSheetButton
@@ -311,6 +313,7 @@ export default function HomePage() {
                         <Button
                           type="button"
                           variant="outline"
+                          size="sm"
                           onClick={() => requestMonthEmail(expanded)}
                         >
                           Email this month

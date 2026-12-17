@@ -123,12 +123,7 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    background-image:
-      radial-gradient(80rem 28rem at 8% -12%, oklch(0.93 0.04 230 / 0.55), transparent 58%),
-      radial-gradient(50rem 24rem at 100% 0%, oklch(0.94 0.03 280 / 0.4), transparent 52%),
-      linear-gradient(oklch(0.92 0.02 250 / 0.35) 1px, transparent 1px),
-      linear-gradient(90deg, oklch(0.92 0.02 250 / 0.35) 1px, transparent 1px);
-    background-size: auto, auto, 56px 56px, 56px 56px;
+    background-image: linear-gradient(180deg, oklch(0.985 0.008 250), oklch(0.96 0.012 250));
   }
   html {
     @apply font-sans;
@@ -261,6 +256,8 @@
 
   /* Each roster page is one letter sheet. Nothing spills onto a blank page. */
   article.roster-page {
+    font-family: var(--font-sans), Arial, Helvetica, sans-serif !important;
+    color: #161616 !important;
     display: flex !important;
     flex-direction: column !important;
     width: 100% !important;
@@ -286,7 +283,10 @@
     margin-top: auto !important;
     padding-top: 0.04in !important;
     text-align: center !important;
-    font-size: 9pt !important;
+    font-size: 8pt !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.04em !important;
+    color: #333 !important;
   }
   article.roster-page table {
     margin: 0 !important;
@@ -298,10 +298,49 @@
     line-height: var(--roster-row) !important;
     white-space: nowrap !important;
   }
-  article.roster-page tbody td,
+  article.roster-page .roster-title {
+    font-size: 12pt !important;
+    font-weight: 650 !important;
+    letter-spacing: 0.01em !important;
+    line-height: 1.1 !important;
+  }
+  article.roster-page .roster-subtitle,
+  article.roster-page .roster-value {
+    font-size: 9pt !important;
+    font-weight: 400 !important;
+    letter-spacing: 0 !important;
+  }
+  article.roster-page .roster-label {
+    font-size: 7pt !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em !important;
+    line-height: 1 !important;
+    text-transform: uppercase !important;
+  }
   article.roster-page thead th {
-    padding: 0 3px !important;
+    padding: 0 4px !important;
     font-size: 8pt !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.02em !important;
+    background: #f3f3f3 !important;
+    color: #161616 !important;
+    text-align: left !important;
+  }
+  article.roster-page thead th:first-child,
+  article.roster-page tbody td:first-child {
+    text-align: center !important;
+  }
+  article.roster-page tbody td:nth-child(2),
+  article.roster-page tbody td:nth-child(3),
+  article.roster-page thead th:nth-child(2),
+  article.roster-page thead th:nth-child(3),
+  article.roster-page thead th:nth-child(4) {
+    text-align: left !important;
+  }
+  article.roster-page tbody td {
+    padding: 0 4px !important;
+    font-size: 9pt !important;
+    font-weight: 400 !important;
   }
   article.roster-page .trainer-cert {
     box-sizing: border-box !important;
@@ -320,5 +359,43 @@
 @media screen {
   .osha-sheet tr.find-off {
     display: none;
+  }
+  .roster-pages {
+    width: min(100%, 8.5in);
+    margin-inline: auto;
+  }
+  .roster-page {
+    font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+    color: #161616;
+  }
+  .roster-page .roster-title {
+    font-size: 12pt;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+  }
+  .roster-page .roster-subtitle,
+  .roster-page .roster-value {
+    font-size: 9pt;
+    font-weight: 400;
+  }
+  .roster-page .roster-label {
+    font-size: 7pt;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .roster-page thead th {
+    background: #f3f3f3;
+    font-size: 8pt;
+    font-weight: 600;
+  }
+  .roster-page tbody td {
+    font-size: 9pt;
+    font-weight: 400;
+  }
+  .roster-page tbody td:nth-child(2) {
+    padding-right: 3.4rem;
   }
 }

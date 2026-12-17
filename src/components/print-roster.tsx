@@ -294,37 +294,42 @@ export function PrintRoster({
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto print:h-auto print:overflow-visible">
-      <div className="print:hidden mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-sm font-semibold">Employee roster</p>
-          <p className="text-xs text-muted-foreground">
-            {employees.length} employees, {blankRows} blank {blankRows === 1 ? "row" : "rows"}.{" "}
-            {pages.length} {pages.length === 1 ? "page" : "pages"} when printed.
-          </p>
+      <div className="print:hidden mb-3 flex flex-col gap-2">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-sm font-semibold tracking-tight">Employee roster</p>
+            <p className="text-xs text-muted-foreground">
+              {employees.length} employees · {blankRows} blank {blankRows === 1 ? "row" : "rows"} ·{" "}
+              {pages.length} {pages.length === 1 ? "page" : "pages"}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={onBack}>
+              Back
+            </Button>
+            <Button type="button" size="sm" onClick={() => window.print()}>
+              Print
+            </Button>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={onBack}>
-            Back
-          </Button>
-          <Button type="button" variant="outline" onClick={() => setAdding(true)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>
             Add employee
           </Button>
-          <Button type="button" variant="outline" onClick={() => changeBlanks(blankRows + 1)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => changeBlanks(blankRows + 1)}>
             Add a blank row
           </Button>
           <Button
             type="button"
             variant="outline"
+            size="sm"
             disabled={blankRows === 0}
             onClick={() => changeBlanks(blankRows - 1)}
           >
             Remove a blank row
           </Button>
-          <Button type="button" variant="outline" onClick={saveRoster}>
+          <Button type="button" variant="outline" size="sm" onClick={saveRoster}>
             Save roster
-          </Button>
-          <Button type="button" onClick={() => window.print()}>
-            Print
           </Button>
         </div>
       </div>
@@ -539,8 +544,8 @@ function RosterPage({
     >
       <header className="roster-head">
         <div className="text-center">
-          <p className="text-[13pt] font-bold leading-none tracking-[0.04em]">{EMPLOYER}</p>
-          <p className="mt-0.5 text-[10pt] leading-none">Safety Meeting/Training sign-in</p>
+          <p className="roster-title">{EMPLOYER}</p>
+          <p className="roster-subtitle mt-0.5">Safety Meeting/Training sign-in</p>
         </div>
         <div className="mt-1 grid grid-cols-3 gap-2 border-t border-black pt-1">
           <Field label="Date" printValue={printedDate}>
@@ -577,23 +582,17 @@ function RosterPage({
         </colgroup>
         <thead>
           <tr style={{ height: `${THEAD_IN}in` }}>
-            <th className="border border-black px-1 text-center text-[8pt] font-bold">No.</th>
-            <th className="border border-black px-1 text-center text-[8pt] font-bold">
-              Employee name
-            </th>
-            <th className="border border-black px-1 text-center text-[8pt] font-bold">
-              Department
-            </th>
-            <th className="border border-black px-1 text-center text-[8pt] font-bold">
-              Employee signature
-            </th>
+            <th className="border border-black px-1 text-center">No.</th>
+            <th className="border border-black px-1 text-left">Employee name</th>
+            <th className="border border-black px-1 text-left">Department</th>
+            <th className="border border-black px-1 text-left">Employee signature</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.id} style={{ height: `${page.rowIn}in` }}>
-              <td className="border border-black px-1 text-center text-[8pt]">{row.n}</td>
-              <td className="relative border border-black px-1 text-[8pt] leading-none">
+              <td className="border border-black px-1 text-center tabular-nums">{row.n}</td>
+              <td className="relative border border-black px-1">
                 {row.extra ? (
                   <span className="text-muted-foreground print:text-transparent">Write in</span>
                 ) : (
@@ -602,7 +601,7 @@ function RosterPage({
                 {row.extra ? (
                   <button
                     type="button"
-                    className="print:hidden absolute top-0 right-1 text-[8pt] text-red-700 underline"
+                    className="print:hidden absolute top-1/2 right-1 -translate-y-1/2 text-[8pt] text-red-700"
                     onClick={onRemoveBlank}
                   >
                     Remove
@@ -610,14 +609,14 @@ function RosterPage({
                 ) : (
                   <button
                     type="button"
-                    className="print:hidden absolute top-0 right-1 text-[8pt] text-red-700 underline"
+                    className="print:hidden absolute top-1/2 right-1 -translate-y-1/2 text-[8pt] text-red-700"
                     onClick={() => onRemove(row.id)}
                   >
                     Remove
                   </button>
                 )}
               </td>
-              <td className="border border-black px-1 text-center text-[8pt] leading-none">
+              <td className="border border-black px-1 text-left">
                 {row.dept}
               </td>
               <td className="border border-black" />
@@ -630,11 +629,11 @@ function RosterPage({
         <section
           className="trainer-cert box-border border-2 border-black px-2 py-1"
         >
-          <h3 className="text-[9pt] font-bold uppercase leading-none">Trainer certification</h3>
-          <p className="mt-1 text-[8pt] leading-tight">{TRAINER_CERT}</p>
+          <h3 className="roster-label">Trainer certification</h3>
+          <p className="mt-1 text-[8pt] leading-snug">{TRAINER_CERT}</p>
           <div className="mt-1 grid grid-cols-2 gap-3">
             <div>
-              <p className="text-[8pt] font-bold leading-none">Trainer signature</p>
+              <p className="roster-label">Trainer signature</p>
               <div className="mt-3 border-b border-black" />
             </div>
             <Field label="Title" printValue={trainerTitle || " "}>
@@ -665,9 +664,9 @@ function Field({
 }) {
   return (
     <div className="min-w-0">
-      <p className="text-[8pt] font-bold leading-none">{label}</p>
+      <p className="roster-label">{label}</p>
       <div className="print:hidden mt-0.5">{children}</div>
-      <p className="mt-1 hidden truncate text-[9pt] leading-none print:block">{printValue}</p>
+      <p className="roster-value mt-0.5 hidden truncate leading-none print:block">{printValue}</p>
     </div>
   );
 }
